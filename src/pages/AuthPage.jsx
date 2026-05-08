@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { useAuth } from '../hooks/useAuth';
-import { set } from 'date-fns';
+// import { set } from 'date-fns';
 
 export const AuthPage = () => {
-    const { singIn, singUp } = useAuth();
-    const [ tab, setTab ] = useState('singIn');
+    const { signIn, signUp } = useAuth();
+    const [ tab, setTab ] = useState('login');
     const [email, setEmail] = useState('');
     const [ password, setPassword] = useState('');
     const [ name, setName ] = useState('');
@@ -15,7 +15,9 @@ export const AuthPage = () => {
         e.preventDefault();
         setError('');
         setLoading(true);
-        const { error } = tab === 'login' ? await singIn(email, password) : await singUp(name, email, password);
+        const { error } = tab === 'login'
+         ? await signIn(email, password) 
+         : await signUp(name, email, password);
         if (error) setError(error.message);
         setLoading(false);
     }
@@ -87,3 +89,5 @@ export const AuthPage = () => {
     </div>
     )
 }
+
+export default AuthPage;
