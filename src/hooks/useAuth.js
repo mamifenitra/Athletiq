@@ -26,15 +26,15 @@ export function AuthProvider({ children }) {
 
     const signUp = (email, password, fullname) => 
         supabase.auth.signUp({
-            email,
-            password,
+            email: email,
+            password: password,
             options: {
                 data: { full_name: fullname }
             }
         })
         
     const signIn = (email, password) => 
-        supabase.auth.signInWithPassword({ email, password })
+        supabase.auth.signInWithPassword({ email: email, password: password })
 
     const signOut = () => supabase.auth.signOut()
 
