@@ -13,11 +13,11 @@ export const AuthPage = () => {
 
     const handle = async (e) => {
         e.preventDefault();
-        setError('');
+        setError('error');
         setLoading(true);
         const { error } = tab === 'login'
          ? await signIn(email, password) 
-         : await signUp(name, email, password);
+         : await signUp(email, password, name);
         if (error) setError(error.message);
         setLoading(false);
     }
@@ -26,7 +26,7 @@ export const AuthPage = () => {
         <div className="auth-page">
       <div className="auth-card">
         <h1 className="auth-logo">⚡ ATHLÉTIQ</h1>
-        <div className="auth-tagline">Suivi d'entraînement performance</div>
+        <div className="auth-tagline">Suivi d'entraînement et performance</div>
 
         <div className="auth-tabs">
           <button
@@ -50,7 +50,7 @@ export const AuthPage = () => {
                 type="text"
                 value={name}
                 onChange={e => setName(e.target.value)}
-                placeholder="Jean Dupont"
+                placeholder="Peter Parker"
                 required
               />
             </div>
@@ -62,7 +62,7 @@ export const AuthPage = () => {
               type="email"
               value={email}
               onChange={e => setEmail(e.target.value)}
-              placeholder="jean@example.com"
+              placeholder="Peter@gmail.com"
               required
             />
           </div>

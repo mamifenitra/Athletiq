@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AuthProvider, useAuth } from './hooks/useAuth';
 import AuthPage from './pages/AuthPage';
 import Dashboard from './pages/Dashboard';
@@ -21,6 +21,17 @@ function AppContent() {
   const [ Page, setPage ] = useState('dashboard');
   const [ workoutId, setWorkoutId ] = useState(null);
   const [ toast, setToast ] = useState(null);
+
+  useEffect(() => {
+  const hash = window.location.hash;
+  if (hash.includes('error = access_denied')) {
+    const params = new URLSearchParams(hash.substring(1));
+    const description = params.get('error_description') || 'Accès refusé';
+    console.error('Auth Error:', description);
+
+    window.location.href = '/?auth_error=' + description;
+  }
+}, [])
 
   const showToast = (message) => {
     setToast(message);
@@ -98,6 +109,8 @@ function AppContent() {
     </div>
   )
 }
+
+
 
 export default function App() {
   return (
