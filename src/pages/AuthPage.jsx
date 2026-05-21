@@ -13,7 +13,7 @@ export const AuthPage = () => {
 
     const handle = async (e) => {
         e.preventDefault();
-        setError('error');
+        setError('');
         setLoading(true);
         const { error } = tab === 'login'
          ? await signIn(email, password) 
@@ -50,7 +50,7 @@ export const AuthPage = () => {
                 type="text"
                 value={name}
                 onChange={e => setName(e.target.value)}
-                placeholder="Peter Parker"
+                placeholder=""
                 required
               />
             </div>
@@ -62,7 +62,7 @@ export const AuthPage = () => {
               type="email"
               value={email}
               onChange={e => setEmail(e.target.value)}
-              placeholder="Peter@gmail.com"
+              placeholder=""
               required
             />
           </div>
@@ -73,13 +73,12 @@ export const AuthPage = () => {
               type="password"
               value={password}
               onChange={e => setPassword(e.target.value)}
-              placeholder="••••••••"
+              placeholder=""
               required
             />
           </div>
           <button
-            className="btn btn-primary"
-            style={{ width: '100%', justifyContent: 'center', marginTop: 8 }}
+            className="btn btn-primary w-full justify-center mt-2"
             disabled={loading}
           >
             {loading ? 'Chargement...' : tab === 'login' ? '→ Se connecter' : '→ Créer le compte'}
