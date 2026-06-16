@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useWorkouts, useExercises } from '../hooks/useWorkouts'
 import { format } from 'date-fns'
+import { getRpeClass } from '../utils/workoutHelpers'
 
 function ExerciseSearch({ exercises, onSelect }) {
   const [query, setQuery] = useState('')
@@ -20,7 +21,7 @@ function ExerciseSearch({ exercises, onSelect }) {
   }
 
   return (
-    <div style={{ position: 'relative' }}>
+    <div className="exercise-search">
       <input
         className="form-input"
         placeholder="Rechercher un exercice... (ex: Box Jump, Squat)"
@@ -32,8 +33,12 @@ function ExerciseSearch({ exercises, onSelect }) {
       {open && filtered.length > 0 && (
         <div className="exercise-search-results">
           {filtered.map(ex => (
-            <div key={ex.id} className="exercise-option" onMouseDown={() => select(ex)}>
-              <span style={{ fontSize: 18 }}>{ex.exercise_categories?.icon || '🏋️'}</span>
+            <div
+              key={ex.id}
+              className="exercise-option"
+              onMouseDown={() => select(ex)}
+            >
+              <span className="exercise-option-icon">{ex.exercise_categories?.icon || '🏋️'}</span>
               <div>
                 <div className="exercise-option-name">{ex.name}</div>
                 <div className="exercise-option-meta">
@@ -51,38 +56,58 @@ function ExerciseSearch({ exercises, onSelect }) {
 function SetRow({ set, index, onChange, onRemove }) {
   return (
     <tr>
-      <td style={{ color: 'var(--text-3)', textAlign: 'center' }}>{index + 1}</td>
+      <td className="text-muted" style={{ textAlign: 'center' }}>{index + 1}</td>
       <td>
-        <input type="number" min="0" placeholder="—"
-          className="form-input" style={{ padding: '6px 8px' }}
+        <input
+          type="number"
+          min="0"
+          placeholder="—"
+          className="form-input form-input--sm"
           value={set.reps || ''}
           onChange={e => onChange({ ...set, reps: e.target.value })}
         />
       </td>
       <td>
-        <input type="number" min="0" step="0.5" placeholder="—"
-          className="form-input" style={{ padding: '6px 8px' }}
+        <input
+          type="number"
+          min="0"
+          step="0.5"
+          placeholder="—"
+          className="form-input form-input--sm"
           value={set.weight_kg || ''}
           onChange={e => onChange({ ...set, weight_kg: e.target.value })}
         />
       </td>
       <td>
-        <input type="number" min="0" placeholder="—"
-          className="form-input" style={{ padding: '6px 8px' }}
+        <input
+          type="number"
+          min="0"
+          placeholder="—"
+          className="form-input form-input--sm"
           value={set.height_cm || ''}
           onChange={e => onChange({ ...set, height_cm: e.target.value })}
         />
       </td>
       <td>
-        <input type="number" min="0" placeholder="—"
-          className="form-input" style={{ padding: '6px 8px' }}
+        <input
+          type="number"
+          min="0"
+          placeholder="—"
+          className="form-input form-input--sm"
           value={set.rest_seconds || ''}
           onChange={e => onChange({ ...set, rest_seconds: e.target.value })}
         />
       </td>
       <td>
-        <button className="btn btn-ghost btn-icon btn-sm"
-          onClick={onRemove} style={{ color: 'var(--red)' }}>✕</button>
+        <button
+          type="button"
+          className="btn btn-ghost btn-icon btn-sm"
+          onClick={onRemove}
+          style={{ color: 'var(--red)' }}
+          aria-label="Supprimer la série"
+        >
+          ✕
+        </button>
       </td>
     </tr>
   )
@@ -91,30 +116,42 @@ function SetRow({ set, index, onChange, onRemove }) {
 function ExerciseBlock({ block, onChange, onRemove }) {
   const addSet = () => onChange({
     ...block,
-    sets: [...block.sets, { reps: '', weight_kg: '', height_cm: '', rest_seconds: '' }]
+    sets: [...block.sets, { reps: '', weight_kg: '', height_cm: '', rest_seconds: '' }],
   })
-  const updateSet = (i, s) => onChange({ ...block, sets: block.sets.map((x, j) => j === i ? s : x) })
-  const removeSet = (i) => onChange({ ...block, sets: block.sets.filter((_, j) => j !== i) })
+
+  const updateSet = (i, s) => onChange({
+    ...block,
+    sets: block.sets.map((x, j) => j === i ? s : x),
+  })
+
+  const removeSet = (i) => onChange({
+    ...block,
+    sets: block.sets.filter((_, j) => j !== i),
+  })
 
   return (
-    <div className="card" style={{ marginBottom: 16 }}>
+    <div className="card card--spaced">
       <div className="card-header">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <span style={{ fontSize: 20 }}>{block.exercise?.exercise_categories?.icon || '🏋️'}</span>
+        <div className="exercise-block-header">
+          <span className="exercise-block-icon">{block.exercise?.exercise_categories?.icon || '🏋️'}</span>
           <div>
-            <div style={{ fontFamily: 'Barlow Condensed', fontWeight: 700, fontSize: 18, textTransform: 'uppercase' }}>
-              {block.exercise?.name}
-            </div>
-            <div style={{ fontSize: 11, color: 'var(--text-3)' }}>
-              {block.exercise?.exercise_categories?.name}
-            </div>
+            <div className="exercise-block-name">{block.exercise?.name}</div>
+            <div className="exercise-block-meta">{block.exercise?.exercise_categories?.name}</div>
           </div>
         </div>
-        <button className="btn btn-ghost btn-icon" onClick={onRemove} style={{ color: 'var(--red)' }}>🗑</button>
+        <button
+          type="button"
+          className="btn btn-ghost btn-icon"
+          onClick={onRemove}
+          style={{ color: 'var(--red)' }}
+          aria-label="Supprimer l'exercice"
+        >
+          🗑
+        </button>
       </div>
 
       {block.sets.length > 0 && (
-        <div style={{ overflowX: 'auto', marginBottom: 12 }}>
+        <div className="sets-table-wrap">
           <table className="sets-table">
             <thead>
               <tr>
@@ -123,13 +160,16 @@ function ExerciseBlock({ block, onChange, onRemove }) {
                 <th>Poids (kg)</th>
                 <th>Hauteur (cm)</th>
                 <th>Repos (s)</th>
-                <th></th>
+                <th />
               </tr>
             </thead>
             <tbody>
               {block.sets.map((s, i) => (
-                <SetRow key={i} set={s} index={i}
-                  onChange={s => updateSet(i, s)}
+                <SetRow
+                  key={i}
+                  set={s}
+                  index={i}
+                  onChange={updated => updateSet(i, updated)}
                   onRemove={() => removeSet(i)}
                 />
               ))}
@@ -137,7 +177,7 @@ function ExerciseBlock({ block, onChange, onRemove }) {
           </table>
         </div>
       )}
-      <button className="btn btn-secondary btn-sm" onClick={addSet}>
+      <button type="button" className="btn btn-secondary btn-sm" onClick={addSet}>
         + Ajouter une série
       </button>
     </div>
@@ -159,7 +199,7 @@ export default function NewWorkout({ onNavigate, onSaved }) {
   const addExercise = (ex) => {
     setBlocks(prev => [...prev, {
       exercise: ex,
-      sets: [{ reps: '', weight_kg: '', height_cm: '', rest_seconds: '' }]
+      sets: [{ reps: '', weight_kg: '', height_cm: '', rest_seconds: '' }],
     }])
   }
 
@@ -167,20 +207,27 @@ export default function NewWorkout({ onNavigate, onSaved }) {
   const removeBlock = (i) => setBlocks(prev => prev.filter((_, j) => j !== i))
 
   const save = async () => {
-    if (!title) { alert('Donnez un titre à la séance'); return }
+    if (!title) {
+      alert('Donnez un titre à la séance')
+      return
+    }
     setSaving(true)
 
     const { data: workout, error } = await createWorkout({
       title,
       date,
-      duration_minutes: duration ? parseInt(duration) : null,
+      duration_minutes: duration ? parseInt(duration, 10) : null,
       rating: rating || null,
       perceived_effort: rpe || null,
       notes: notes || null,
-      status: 'completed'
+      status: 'completed',
     })
 
-    if (error) { alert(error.message); setSaving(false); return }
+    if (error) {
+      alert(error.message)
+      setSaving(false)
+      return
+    }
 
     for (const block of blocks) {
       for (let i = 0; i < block.sets.length; i++) {
@@ -189,10 +236,10 @@ export default function NewWorkout({ onNavigate, onSaved }) {
         await addSet(workout.id, {
           exercise_id: block.exercise.id,
           set_number: i + 1,
-          reps: s.reps ? parseInt(s.reps) : null,
+          reps: s.reps ? parseInt(s.reps, 10) : null,
           weight_kg: s.weight_kg ? parseFloat(s.weight_kg) : null,
           height_cm: s.height_cm ? parseFloat(s.height_cm) : null,
-          rest_seconds: s.rest_seconds ? parseInt(s.rest_seconds) : null,
+          rest_seconds: s.rest_seconds ? parseInt(s.rest_seconds, 10) : null,
         })
       }
     }
@@ -209,99 +256,120 @@ export default function NewWorkout({ onNavigate, onSaved }) {
           <h1 className="page-title">Nouvelle séance</h1>
           <p className="page-subtitle">Enregistrez votre entraînement</p>
         </div>
-        <div style={{ display: 'flex', gap: 10 }}>
-          <button className="btn btn-secondary" onClick={() => onNavigate('workouts')}>Annuler</button>
-          <button className="btn btn-primary" onClick={save} disabled={saving}>
+        <div className="btn-group">
+          <button type="button" className="btn btn-secondary" onClick={() => onNavigate('workouts')}>
+            Annuler
+          </button>
+          <button type="button" className="btn btn-primary" onClick={save} disabled={saving}>
             {saving ? 'Enregistrement...' : '✓ Sauvegarder'}
           </button>
         </div>
       </div>
 
-      {/* Infos générales */}
-      <div className="card" style={{ marginBottom: 24 }}>
+      <div className="card card--spaced-lg">
         <div className="grid-2">
-          <div className="form-group" style={{ marginBottom: 0, gridColumn: '1 / -1' }}>
-            <label className="form-label">Titre de la séance *</label>
-            <input className="form-input" style={{ fontSize: 18, fontWeight: 600 }}
+          <div className="form-group form-group--flush grid-span-full">
+            <label className="form-label" htmlFor="title">Titre de la séance *</label>
+            <input
+              id="title"
+              className="form-input form-input--lg"
               placeholder="Ex: Plio explosivité jambes"
-              value={title} onChange={e => setTitle(e.target.value)}
+              value={title}
+              onChange={e => setTitle(e.target.value)}
             />
           </div>
-          <div className="form-group" style={{ marginBottom: 0 }}>
-            <label className="form-label">Date</label>
-            <input className="form-input" type="date" value={date} onChange={e => setDate(e.target.value)} />
+          <div className="form-group form-group--flush">
+            <label className="form-label" htmlFor="date">Date</label>
+            <input
+              id="date"
+              className="form-input"
+              type="date"
+              value={date}
+              onChange={e => setDate(e.target.value)}
+            />
           </div>
-          <div className="form-group" style={{ marginBottom: 0 }}>
-            <label className="form-label">Durée (minutes)</label>
-            <input className="form-input" type="number" placeholder="60"
-              value={duration} onChange={e => setDuration(e.target.value)} />
+          <div className="form-group form-group--flush">
+            <label className="form-label" htmlFor="duration">Durée (minutes)</label>
+            <input
+              id="duration"
+              className="form-input"
+              type="number"
+              placeholder="60"
+              value={duration}
+              onChange={e => setDuration(e.target.value)}
+            />
           </div>
         </div>
       </div>
 
-      {/* Recherche exercice */}
-      <div style={{ marginBottom: 16 }}>
-        <div style={{ marginBottom: 12, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <h2 style={{ fontSize: 20 }}>Exercices</h2>
-          <span style={{ fontSize: 12, color: 'var(--text-3)' }}>
-            {blocks.length} exercice{blocks.length > 1 ? 's' : ''}
-          </span>
-        </div>
-        <ExerciseSearch exercises={exercises} onSelect={addExercise} />
+      <div className="section-header">
+        <h2 className="section-title">Exercices</h2>
+        <span className="section-count">
+          {blocks.length} exercice{blocks.length > 1 ? 's' : ''}
+        </span>
       </div>
+      <ExerciseSearch exercises={exercises} onSelect={addExercise} />
 
       {blocks.length === 0 && (
         <div className="empty-state">
-          <div style={{ fontSize: 40, marginBottom: 12 }}>⚡</div>
+          <div className="empty-state-icon" style={{ fontSize: 40 }}>⚡</div>
           <h3>Aucun exercice</h3>
           <p>Recherchez et ajoutez vos exercices ci-dessus</p>
         </div>
       )}
 
       {blocks.map((block, i) => (
-        <ExerciseBlock key={i} block={block}
+        <ExerciseBlock
+          key={block.exercise.id}
+          block={block}
           onChange={b => updateBlock(i, b)}
           onRemove={() => removeBlock(i)}
         />
       ))}
 
-      {/* Évaluation */}
       <div className="card" style={{ marginTop: 24 }}>
         <div className="grid-2">
-          <div className="form-group" style={{ marginBottom: 0 }}>
+          <div className="form-group form-group--flush">
             <label className="form-label">Satisfaction</label>
-            <div className="rating" style={{ gap: 6, marginTop: 4 }}>
-              {[1,2,3,4,5].map(i => (
-                <span key={i}
+            <div className="rating rating--lg">
+              {[1, 2, 3, 4, 5].map(i => (
+                <span
+                  key={i}
                   className={`rating-star ${i <= rating ? 'filled' : ''}`}
-                  style={{ cursor: 'pointer', fontSize: 24 }}
                   onClick={() => setRating(i === rating ? 0 : i)}
-                >★</span>
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={e => e.key === 'Enter' && setRating(i === rating ? 0 : i)}
+                >
+                  ★
+                </span>
               ))}
             </div>
           </div>
-          <div className="form-group" style={{ marginBottom: 0 }}>
+          <div className="form-group form-group--flush">
             <label className="form-label">RPE — Effort perçu (1-10)</label>
-            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 4 }}>
-              {[1,2,3,4,5,6,7,8,9,10].map(i => {
-                const cls = i <= 4 ? 'rpe-low' : i <= 6 ? 'rpe-mid' : i <= 8 ? 'rpe-high' : 'rpe-max'
-                return (
-                  <button key={i}
-                    className={`rpe-badge ${cls}`}
-                    style={{ cursor: 'pointer', border: 'none', background: 'transparent',
-                      opacity: rpe && i !== rpe ? 0.3 : 1, width: 36, height: 36, fontSize: 14 }}
-                    onClick={() => setRpe(i === rpe ? 0 : i)}
-                  >{i}</button>
-                )
-              })}
+            <div className="rpe-picker">
+              {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(i => (
+                <button
+                  key={i}
+                  type="button"
+                  className={`rpe-badge rpe-badge--sm rpe-badge--clickable ${getRpeClass(i)} ${rpe && i !== rpe ? 'rpe-badge--dimmed' : ''}`}
+                  onClick={() => setRpe(i === rpe ? 0 : i)}
+                >
+                  {i}
+                </button>
+              ))}
             </div>
           </div>
         </div>
         <div className="form-group" style={{ marginTop: 16, marginBottom: 0 }}>
-          <label className="form-label">Notes</label>
-          <textarea className="form-textarea"
+          <label className="form-label" htmlFor="notes">Notes</label>
+          <textarea
+            id="notes"
+            className="form-textarea"
             placeholder="Ressentis, conditions, objectifs atteints..."
-            value={notes} onChange={e => setNotes(e.target.value)}
+            value={notes}
+            onChange={e => setNotes(e.target.value)}
           />
         </div>
       </div>

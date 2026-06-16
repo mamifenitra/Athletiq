@@ -23,49 +23,57 @@ export default function ExercisesPage() {
         </div>
       </div>
 
-      <div style={{ marginBottom: 20 }}>
-        <input className="form-input" style={{ marginBottom: 12 }}
-          placeholder="🔍 Rechercher un exercice..."
-          value={search} onChange={e => setSearch(e.target.value)}
+      <div className="search-bar">
+        <input
+          className="form-input"
+          style={{ marginBottom: 12 }}
+          placeholder="Rechercher un exercice..."
+          value={search}
+          onChange={e => setSearch(e.target.value)}
         />
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <div className="category-filters">
           <button
+            type="button"
             className={`btn ${!catFilter ? 'btn-primary' : 'btn-secondary'} btn-sm`}
-            onClick={() => setCatFilter(null)}>Tous</button>
+            onClick={() => setCatFilter(null)}
+          >
+            Tous
+          </button>
           {categories.map(c => (
-            <button key={c.id}
+            <button
+              key={c.id}
+              type="button"
               className={`btn ${catFilter === c.id ? 'btn-primary' : 'btn-secondary'} btn-sm`}
-              onClick={() => setCatFilter(catFilter === c.id ? null : c.id)}>
+              onClick={() => setCatFilter(catFilter === c.id ? null : c.id)}
+            >
               {c.icon} {c.name}
             </button>
           ))}
         </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 12 }}>
+      <div className="exercise-grid">
         {filtered.map(ex => (
           <div key={ex.id} className="card">
             <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
-              <span style={{ fontSize: 28, flexShrink: 0 }}>{ex.exercise_categories?.icon || '🏋️'}</span>
+              <span className="exercise-card-icon">{ex.exercise_categories?.icon || '🏋️'}</span>
               <div style={{ flex: 1 }}>
-                <div style={{ fontFamily: 'Barlow Condensed', fontWeight: 700,
-                  fontSize: 16, textTransform: 'uppercase', marginBottom: 4 }}>{ex.name}</div>
+                <div className="exercise-card-name">{ex.name}</div>
                 {ex.description && (
-                  <div style={{ fontSize: 12, color: 'var(--text-2)', marginBottom: 8, lineHeight: 1.4 }}>
-                    {ex.description}
-                  </div>
+                  <p className="exercise-card-desc">{ex.description}</p>
                 )}
                 {ex.difficulty && (
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8 }}>
-                    <div style={{ display: 'flex', gap: 2 }}>
-                      {[1,2,3,4,5].map(i => (
-                        <div key={i} style={{ width: 8, height: 8, borderRadius: 1,
-                          background: i <= ex.difficulty
-                            ? (ex.exercise_categories?.color || 'var(--accent)')
-                            : 'var(--bg-4)' }} />
+                    <div className="difficulty-dots">
+                      {[1, 2, 3, 4, 5].map(i => (
+                        <div
+                          key={i}
+                          className={`difficulty-dot ${i <= ex.difficulty ? 'difficulty-dot--filled' : ''}`}
+                          style={i <= ex.difficulty ? { background: ex.exercise_categories?.color || undefined } : undefined}
+                        />
                       ))}
                     </div>
-                    <span style={{ fontSize: 10, color: 'var(--text-3)' }}>{DIFFICULTY[ex.difficulty]}</span>
+                    <span className="text-muted" style={{ fontSize: 10 }}>{DIFFICULTY[ex.difficulty]}</span>
                   </div>
                 )}
                 {ex.muscle_groups?.length > 0 && (

@@ -1,20 +1,18 @@
-import { createContext, useContext, useEffect, useState } from "react";
-import { supabase } from "../lib/supabase";
+import { createContext, useContext, useEffect, useState } from 'react'
+import { supabase } from '../lib/supabase'
 
-const AuthContext = createContext({});
+const AuthContext = createContext({})
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    // Vérifie si un utilisateur est déjà connecté au chargement
     supabase.auth.getSession().then(({ data: { session } }) => {
       setUser(session?.user ?? null)
       setLoading(false)
     })
 
-    // Écoute les changements de connexion en temps réel
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (_event, session) => {
         setUser(session?.user ?? null)
@@ -24,25 +22,48 @@ export function AuthProvider({ children }) {
     return () => subscription.unsubscribe()
   }, [])
 
-    const signUp = (email, password, fullname) => 
-        supabase.auth.signUp({
-            email: email,
-            password: password,
-            options: {
-                data: { full_name: fullname }
-            }
-        })
-        
-    const signIn = (email, password) => 
-        supabase.auth.signInWithPassword({ email: email, password: password })
+  const signUp = async (email, password, fullname) => {
+    try {
+      const { user, error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: { data: { full_name: fullname } },
+      })
+      if (error) throw error
+      return { user, error: null }
+    } catch (error) {
+      console.error("Erreur lors de l'inscription:", error.message)
+      return { user: null, error: error.message }
+    }
+  }
 
-    const signOut = () => supabase.auth.signOut()
+  const signIn = async (email, password) => {
+    try {
+      const { user, error } = await supabase.auth.signInWithPassword({ email, password })
+      if (error) throw error
+      return { user, error: null }
+    } catch (error) {
+      console.error('Erreur lors de la connexion:', error.message)
+      return { user: null, error: error.message }
+    }
+  }
 
-    return (
-        <AuthContext.Provider value={{ user, loading, signUp, signIn, signOut }}>
-            {children}
-        </AuthContext.Provider>
-    )
+  const signOut = async () => {
+    try {
+      const { error } = await supabase.auth.signOut()
+      if (error) throw error
+      return { error: null }
+    } catch (error) {
+      console.error('Erreur lors de la déconnexion:', error.message)
+      return { error: error.message }
+    }
+  }
+
+  return (
+    <AuthContext.Provider value={{ user, loading, signUp, signIn, signOut }}>
+      {children}
+    </AuthContext.Provider>
+  )
 }
 
 export const useAuth = () => useContext(AuthContext)

@@ -22,6 +22,13 @@ export default function ProfilePage() {
     setTimeout(() => setSaved(false), 2000)
   }
 
+  const initials = (profile?.full_name || user?.email || '?')
+    .split(' ')
+    .map(w => w[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase()
+
   return (
     <div>
       <div className="page-header">
@@ -31,46 +38,77 @@ export default function ProfilePage() {
         </div>
       </div>
 
-      <div className="card" style={{ maxWidth: 480 }}>
+      <div className="card profile-card">
+        <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 24 }}>
+          <div style={{
+            width: 56, height: 56, borderRadius: '50%',
+            background: 'var(--accent-dim)', border: '2px solid var(--accent)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            fontFamily: 'Barlow Condensed', fontSize: 20, fontWeight: 900, color: 'var(--accent)',
+          }}>
+            {initials}
+          </div>
+          <div>
+            <div style={{ fontFamily: 'Barlow Condensed', fontSize: 20, fontWeight: 700, textTransform: 'uppercase' }}>
+              {profile?.full_name || 'Athlète'}
+            </div>
+            <div className="text-muted" style={{ fontSize: 12 }}>{user?.email}</div>
+          </div>
+        </div>
+
         <div className="form-group">
-          <label className="form-label">Nom complet</label>
-          <input className="form-input"
+          <label className="form-label" htmlFor="full_name">Nom complet</label>
+          <input
+            id="full_name"
+            className="form-input"
             value={profile?.full_name || ''}
             onChange={e => setProfile(p => ({ ...p, full_name: e.target.value }))}
             placeholder="Jean Dupont"
           />
         </div>
         <div className="form-group">
-          <label className="form-label">Pseudo</label>
-          <input className="form-input"
+          <label className="form-label" htmlFor="username">Pseudo</label>
+          <input
+            id="username"
+            className="form-input"
             value={profile?.username || ''}
             onChange={e => setProfile(p => ({ ...p, username: e.target.value }))}
             placeholder="@athlete"
           />
         </div>
         <div className="grid-2">
-          <div className="form-group" style={{ marginBottom: 0 }}>
-            <label className="form-label">Poids (kg)</label>
-            <input className="form-input" type="number" step="0.1"
+          <div className="form-group form-group--flush">
+            <label className="form-label" htmlFor="weight">Poids (kg)</label>
+            <input
+              id="weight"
+              className="form-input"
+              type="number"
+              step="0.1"
               value={profile?.weight_kg || ''}
               onChange={e => setProfile(p => ({ ...p, weight_kg: e.target.value }))}
               placeholder="75"
             />
           </div>
-          <div className="form-group" style={{ marginBottom: 0 }}>
-            <label className="form-label">Taille (cm)</label>
-            <input className="form-input" type="number" step="0.5"
+          <div className="form-group form-group--flush">
+            <label className="form-label" htmlFor="height">Taille (cm)</label>
+            <input
+              id="height"
+              className="form-input"
+              type="number"
+              step="0.5"
               value={profile?.height_cm || ''}
               onChange={e => setProfile(p => ({ ...p, height_cm: e.target.value }))}
               placeholder="180"
             />
           </div>
         </div>
-        <div style={{ display: 'flex', gap: 10, marginTop: 20 }}>
-          <button className="btn btn-primary" onClick={save} disabled={saving}>
+        <div className="btn-group" style={{ marginTop: 20 }}>
+          <button type="button" className="btn btn-primary" onClick={save} disabled={saving}>
             {saved ? '✓ Sauvegardé !' : saving ? 'Sauvegarde...' : 'Sauvegarder'}
           </button>
-          <button className="btn btn-danger" onClick={signOut}>Déconnexion</button>
+          <button type="button" className="btn btn-danger" onClick={signOut}>
+            Déconnexion
+          </button>
         </div>
       </div>
     </div>

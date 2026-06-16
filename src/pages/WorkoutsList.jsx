@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useWorkouts } from '../hooks/useWorkouts'
 import { format } from 'date-fns'
 import { fr } from 'date-fns/locale'
+import { getRpeClass, getWorkoutCategories, StarRating } from '../utils/workoutHelpers'
 
 export default function WorkoutsList({ onNavigate }) {
   const { workouts, loading, deleteWorkout } = useWorkouts()
@@ -41,57 +42,58 @@ export default function WorkoutsList({ onNavigate }) {
             {workouts.length} entraînement{workouts.length > 1 ? 's' : ''} enregistré{workouts.length > 1 ? 's' : ''}
           </p>
         </div>
-        <button className="btn btn-primary" onClick={() => onNavigate('new-workout')}>
+        <button type="button" className="btn btn-primary" onClick={() => onNavigate('new-workout')}>
           + Nouvelle séance
         </button>
       </div>
 
-      <div style={{ marginBottom: 24 }}>
-        <input className="form-input"
-          placeholder="🔍  Rechercher une séance..."
+      <div className="search-bar">
+        <input
+          className="form-input"
+          placeholder="Rechercher une séance..."
           value={filter}
           onChange={e => setFilter(e.target.value)}
         />
       </div>
 
       {loading ? (
-        <div style={{ color: 'var(--text-3)', textAlign: 'center', padding: 60 }}>Chargement...</div>
+        <div className="empty-state">
+          <div className="loading-spinner" />
+          <p style={{ marginTop: 16 }}>Chargement...</p>
+        </div>
       ) : filtered.length === 0 ? (
         <div className="empty-state">
-          <div style={{ fontSize: 48, marginBottom: 12 }}>🏋️</div>
+          <div className="empty-state-icon">🏋️</div>
           <h3>Aucune séance</h3>
           <p>Commencez par enregistrer votre premier entraînement.</p>
-          <button className="btn btn-primary" onClick={() => onNavigate('new-workout')}>
+          <button type="button" className="btn btn-primary" onClick={() => onNavigate('new-workout')}>
             + Démarrer maintenant
           </button>
         </div>
       ) : (
         Object.entries(groups).map(([month, ws]) => (
-          <div key={month} style={{ marginBottom: 32 }}>
-            <div style={{
-              fontSize: 12, fontWeight: 700, textTransform: 'uppercase',
-              letterSpacing: '0.1em', color: 'var(--text-3)', marginBottom: 12,
-              display: 'flex', alignItems: 'center', gap: 12
-            }}>
-              {month}
-              <div style={{ flex: 1, height: 1, background: 'var(--border)' }} />
+          <div key={month} className="month-group">
+            <div className="month-divider">
+              <span>{month}</span>
+              <span className="month-divider-line" />
               <span>{ws.length} séance{ws.length > 1 ? 's' : ''}</span>
             </div>
             <div className="workout-list">
               {ws.map(w => {
                 const d = new Date(w.date)
-                const cats = [...new Set(
-                  (w.workout_sets || [])
-                    .map(s => s.exercises?.exercise_categories?.name)
-                    .filter(Boolean)
-                )]
+                const cats = getWorkoutCategories(w.workout_sets)
                 const totalSets = (w.workout_sets || []).length
                 const rpe = w.perceived_effort
-                const rpeClass = !rpe ? '' : rpe <= 4 ? 'rpe-low' : rpe <= 6 ? 'rpe-mid' : rpe <= 8 ? 'rpe-high' : 'rpe-max'
 
                 return (
-                  <div key={w.id} className="workout-card"
-                    onClick={() => onNavigate('workout-detail', w.id)}>
+                  <div
+                    key={w.id}
+                    className="workout-card"
+                    onClick={() => onNavigate('workout-detail', w.id)}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={e => e.key === 'Enter' && onNavigate('workout-detail', w.id)}
+                  >
                     <div className="workout-date-box">
                       <div className="workout-date-day">{format(d, 'd')}</div>
                       <div className="workout-date-month">{format(d, 'MMM', { locale: fr })}</div>
@@ -102,27 +104,24 @@ export default function WorkoutsList({ onNavigate }) {
                         {w.duration_minutes ? `${w.duration_minutes} min` : ''}
                         {w.duration_minutes && totalSets > 0 ? ' · ' : ''}
                         {totalSets > 0 ? `${totalSets} série${totalSets > 1 ? 's' : ''}` : ''}
-                        {cats.length > 0 ? ' · ' + cats.join(', ') : ''}
+                        {cats.length > 0 ? ` · ${cats.join(', ')}` : ''}
                       </div>
-                      {w.notes && (
-                        <div style={{ fontSize: 11, color: 'var(--text-3)', marginTop: 4,
-                          whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 320 }}>
-                          {w.notes}
-                        </div>
-                      )}
+                      {w.notes && <div className="workout-notes-preview">{w.notes}</div>}
                     </div>
-                    {rpe && <div className={`rpe-badge ${rpeClass}`} style={{ width: 36, height: 36, fontSize: 14 }}>{rpe}</div>}
-                    {w.rating && (
-                      <div style={{ color: 'var(--yellow)', fontSize: 14 }}>
-                        {'★'.repeat(w.rating)}{'☆'.repeat(5 - w.rating)}
-                      </div>
+                    {rpe && (
+                      <div className={`rpe-badge rpe-badge--sm ${getRpeClass(rpe)}`}>{rpe}</div>
                     )}
+                    <StarRating rating={w.rating} size="sm" />
                     <button
+                      type="button"
                       className="btn btn-ghost btn-icon btn-sm"
                       style={{ color: 'var(--red)', opacity: 0.6 }}
                       onClick={e => handleDelete(e, w.id)}
                       disabled={deleting === w.id}
-                    >🗑</button>
+                      aria-label="Supprimer la séance"
+                    >
+                      🗑
+                    </button>
                   </div>
                 )
               })}
