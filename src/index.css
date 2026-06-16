@@ -7,30 +7,38 @@
   --bg-2: #111111;
   --bg-3: #1a1a1a;
   --bg-4: #222222;
+  --bg-5: #2a2a2a;
   --border: #2a2a2a;
   --border-bright: #3a3a3a;
   --text: #f0f0f0;
   --text-2: #a0a0a0;
   --text-3: #606060;
-  --accent: #FF6B35;
-  --accent-2: #ff8c5a;
-  --accent-dim: rgba(255, 107, 53, 0.15);
+  --accent: #3b82f6;
+  --accent-2: #60a5fa;
+  --accent-dim: rgba(59, 130, 246, 0.15);
   --green: #39d98a;
   --blue: #4ecdc4;
   --purple: #a78bfa;
   --yellow: #ffd93d;
   --red: #ff4757;
-  --radius: 4px;
-  --radius-lg: 8px;
-  --shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
-  --transition: 0.15s ease;
+  --radius: 10px;
+  --radius-lg: 16px;
+  --shadow: 0 18px 60px rgba(0, 0, 0, 0.55);
+  --shadow-soft: 0 10px 30px rgba(0, 0, 0, 0.35);
+  --transition: 0.16s ease;
+  --surface: rgba(255, 255, 255, 0.03);
+  --surface-2: rgba(255, 255, 255, 0.055);
 }
 
 html { font-size: 16px; scroll-behavior: smooth; }
 
 body {
   font-family: 'Barlow', sans-serif;
-  background: var(--bg);
+  background:
+    radial-gradient(1200px 600px at 10% 0%, rgba(59, 130, 246, 0.12), transparent 55%),
+    radial-gradient(900px 500px at 95% 10%, rgba(167, 139, 250, 0.10), transparent 55%),
+    radial-gradient(900px 500px at 30% 100%, rgba(78, 205, 196, 0.08), transparent 60%),
+    var(--bg);
   color: var(--text);
   min-height: 100vh;
   -webkit-font-smoothing: antialiased;
@@ -50,6 +58,11 @@ h1, h2, h3, h4 {
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+::selection {
+  background: rgba(59, 130, 246, 0.35);
+  color: var(--text);
 }
 
 /* Loading */
@@ -92,7 +105,9 @@ h1, h2, h3, h4 {
 
 /* Sidebar */
 .sidebar {
-  background: var(--bg-2);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 50%),
+    var(--bg-2);
   border-right: 1px solid var(--border);
   display: flex;
   flex-direction: column;
@@ -271,14 +286,21 @@ h1, h2, h3, h4 {
 
 /* Cards */
 .card {
-  background: var(--bg-2);
-  border: 1px solid var(--border);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0.02)),
+    var(--bg-2);
+  border: 1px solid rgba(255, 255, 255, 0.06);
   border-radius: var(--radius-lg);
   padding: 20px;
-  transition: border-color var(--transition);
+  box-shadow: 0 0 0 rgba(0, 0, 0, 0);
+  transition: border-color var(--transition), transform var(--transition), box-shadow var(--transition);
 }
 
-.card:hover { border-color: var(--border-bright); }
+.card:hover {
+  border-color: rgba(255, 255, 255, 0.10);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-soft);
+}
 
 .card-header {
   display: flex;
@@ -395,11 +417,17 @@ h1, h2, h3, h4 {
 }
 
 .btn-primary { background: var(--accent); color: white; }
-.btn-primary:hover:not(:disabled) { background: var(--accent-2); transform: translateY(-1px); }
-.btn-secondary { background: var(--bg-3); color: var(--text); border: 1px solid var(--border); }
-.btn-secondary:hover:not(:disabled) { background: var(--bg-4); border-color: var(--border-bright); }
+.btn-primary {
+  background: linear-gradient(180deg, var(--accent), var(--accent-2));
+  color: white;
+  box-shadow: 0 14px 34px rgba(59, 130, 246, 0.24);
+}
+.btn-primary:hover:not(:disabled) { transform: translateY(-1px); filter: saturate(1.05); }
+.btn-primary:active:not(:disabled) { transform: translateY(0px); filter: saturate(0.98); }
+.btn-secondary { background: var(--surface); color: var(--text); border: 1px solid rgba(255, 255, 255, 0.08); }
+.btn-secondary:hover:not(:disabled) { background: var(--surface-2); border-color: rgba(255, 255, 255, 0.12); }
 .btn-ghost { background: transparent; color: var(--text-2); }
-.btn-ghost:hover:not(:disabled) { color: var(--text); background: var(--bg-3); }
+.btn-ghost:hover:not(:disabled) { color: var(--text); background: rgba(255, 255, 255, 0.04); }
 .btn-danger { background: transparent; color: var(--red); border: 1px solid var(--red); }
 .btn-danger:hover:not(:disabled) { background: var(--red); color: white; }
 .btn-sm { padding: 6px 12px; font-size: 12px; }
@@ -428,8 +456,8 @@ h1, h2, h3, h4 {
 
 .form-input, .form-select, .form-textarea {
   width: 100%;
-  background: var(--bg-3);
-  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: var(--radius);
   padding: 10px 14px;
   color: var(--text);
@@ -442,6 +470,10 @@ h1, h2, h3, h4 {
 
 .form-input:focus, .form-select:focus, .form-textarea:focus {
   border-color: var(--accent);
+}
+
+.form-input::placeholder, .form-textarea::placeholder {
+  color: rgba(240, 240, 240, 0.25);
 }
 
 .form-input--lg { font-size: 18px; font-weight: 600; }
@@ -458,8 +490,10 @@ h1, h2, h3, h4 {
 .workout-list { display: flex; flex-direction: column; gap: 12px; }
 
 .workout-card {
-  background: var(--bg-2);
-  border: 1px solid var(--border);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0.015)),
+    var(--bg-2);
+  border: 1px solid rgba(255, 255, 255, 0.06);
   border-radius: var(--radius-lg);
   padding: 16px 20px;
   display: flex;
@@ -470,14 +504,14 @@ h1, h2, h3, h4 {
 }
 
 .workout-card:hover {
-  border-color: var(--border-bright);
-  background: var(--bg-3);
+  border-color: rgba(255, 255, 255, 0.10);
+  background: rgba(255, 255, 255, 0.03);
   transform: translateX(2px);
 }
 
 .workout-date-box {
-  background: var(--bg-3);
-  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: var(--radius);
   padding: 8px 12px;
   text-align: center;
@@ -795,8 +829,8 @@ h1, h2, h3, h4 {
   position: fixed;
   bottom: 24px;
   right: 24px;
-  background: var(--bg-2);
-  border: 1px solid var(--border-bright);
+  background: rgba(17, 17, 17, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.10);
   border-left: 3px solid var(--green);
   border-radius: var(--radius);
   padding: 12px 20px;
@@ -804,6 +838,7 @@ h1, h2, h3, h4 {
   z-index: 200;
   animation: toastIn 0.3s ease;
   box-shadow: var(--shadow);
+  backdrop-filter: blur(10px);
 }
 
 @keyframes toastIn {
@@ -819,19 +854,23 @@ h1, h2, h3, h4 {
   justify-content: center;
   padding: 20px;
   background:
-    radial-gradient(ellipse at 20% 50%, rgba(255, 107, 53, 0.08) 0%, transparent 50%),
+    radial-gradient(ellipse at 20% 50%, rgba(59, 130, 246, 0.12) 0%, transparent 50%),
     radial-gradient(ellipse at 80% 20%, rgba(78, 205, 196, 0.06) 0%, transparent 50%),
     var(--bg);
 }
 
 .auth-card {
-  background: var(--bg-2);
-  border: 1px solid var(--border);
+  background:
+    radial-gradient(700px 260px at 20% 0%, rgba(59, 130, 246, 0.10), transparent 55%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0.02)),
+    rgba(17, 17, 17, 0.90);
+  border: 1px solid rgba(255, 255, 255, 0.10);
   border-radius: var(--radius-lg);
   padding: 40px;
   width: 100%;
   max-width: 400px;
   box-shadow: var(--shadow);
+  backdrop-filter: blur(12px);
 }
 
 .auth-logo {

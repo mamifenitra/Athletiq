@@ -5,7 +5,7 @@ import { fr } from 'date-fns/locale'
 import { getRpeClass, getWorkoutCategories, StarRating } from '../utils/workoutHelpers'
 
 const CATEGORY_COLORS = {
-  'Pliométrie': '#FF6B35',
+  'Pliométrie': '#3b82f6',
   'Force': '#4ECDC4',
   'Cardio': '#45B7D1',
   'HIIT': '#FF4757',
@@ -74,7 +74,7 @@ export default function Dashboard({ onNavigate }) {
                   contentStyle={{ background: '#1a1a1a', border: '1px solid #2a2a2a', borderRadius: 4, fontSize: 12 }}
                   cursor={{ fill: 'rgba(255,255,255,0.03)' }}
                 />
-                <Bar dataKey="sessions" fill="#FF6B35" radius={[2, 2, 0, 0]} />
+                <Bar dataKey="sessions" fill="#3b82f6" radius={[2, 2, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           ) : (
