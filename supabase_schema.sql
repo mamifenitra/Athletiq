@@ -1,3 +1,12 @@
+-- ==============================================================
+-- NETTOYAGE (À exécuter pour réinitialiser la base de données)
+-- ==============================================================
+DROP TABLE IF EXISTS public.workout_sets CASCADE;
+DROP TABLE IF EXISTS public.workouts CASCADE;
+DROP TABLE IF EXISTS public.profiles CASCADE;
+DROP TABLE IF EXISTS public.exercises CASCADE;
+DROP TABLE IF EXISTS public.exercise_categories CASCADE;
+
 -- Extension pour générer des UUID si nécessaire
 create extension if not exists "uuid-ossp";
 
@@ -190,18 +199,20 @@ begin
     new.id,
     coalesce(new.raw_user_meta_data->>'full_name', new.raw_user_meta_data->>'name'),
     coalesce(new.raw_user_meta_data->>'user_name', split_part(new.email, '@', 1))
-  );
+  )
+  on conflict (id) do nothing;
   return new;
 end;
 $$ language plpgsql security definer;
 
-create or replace trigger on_auth_user_created
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
   after insert on auth.users
   for each row execute procedure public.handle_new_user();
 
 
 -- ==============================================================
--- SEED DATA : Remplissage initial pour démarrer l'application
+-- SEED DATA : Remplissage initial sécurisé
 -- ==============================================================
 
 -- 1. Insertion des catégories
@@ -229,29 +240,77 @@ begin
     select id into souplesse_id from public.exercise_categories where name = 'Souplesse';
 
     -- Exercices de pliométrie
-    insert into public.exercises (name, category_id, description, difficulty, muscle_groups) values
-    ('Box Jump', plio_id, 'Saut vertical explosif sur une boîte stable. Travaille l''extension hanche-genou-cheville.', 2, array['Quadriceps', 'Fessiers', 'Mollets']),
-    ('Depth Jump', plio_id, 'Saut en contre-bas suivi immédiatement d''un rebond vertical maximal. Très avancé.', 4, array['Quadriceps', 'Fessiers', 'Mollets', 'Ischio-jambiers']),
-    ('Squat Jump', plio_id, 'Saut vertical à partir d''une position de squat avec atterrissage contrôlé.', 2, array['Quadriceps', 'Fessiers']),
-    ('Broad Jump', plio_id, 'Saut en longueur départ arrêté, cherchant une distance horizontale maximale.', 3, array['Fessiers', 'Ischio-jambiers', 'Quadriceps']),
-    ('Tuck Jump', plio_id, 'Saut vertical en montant les genoux vers la poitrine au point culminant.', 3, array['Quadriceps', 'Abdominaux', 'Mollets']),
-    ('Single Leg Box Jump', plio_id, 'Saut sur boîte sur une seule jambe pour travailler l''unilatéral et la stabilité.', 4, array['Quadriceps', 'Fessiers', 'Mollets']),
-    ('Ankle Hops', plio_id, 'Rebonds rapides en utilisant principalement l''articulation de la cheville.', 1, array['Mollets', 'Tendons d''Achille']);
+    if not exists (select 1 from public.exercises where name = 'Box Jump') then
+        insert into public.exercises (name, category_id, description, difficulty, muscle_groups) values
+        ('Box Jump', plio_id, 'Saut vertical explosif sur une boîte stable. Travaille l''extension hanche-genou-cheville.', 2, array['Quadriceps', 'Fessiers', 'Mollets']);
+    end if;
+
+    if not exists (select 1 from public.exercises where name = 'Depth Jump') then
+        insert into public.exercises (name, category_id, description, difficulty, muscle_groups) values
+        ('Depth Jump', plio_id, 'Saut en contre-bas suivi immédiatement d''un rebond vertical maximal. Très avancé.', 4, array['Quadriceps', 'Fessiers', 'Mollets', 'Ischio-jambiers']);
+    end if;
+
+    if not exists (select 1 from public.exercises where name = 'Squat Jump') then
+        insert into public.exercises (name, category_id, description, difficulty, muscle_groups) values
+        ('Squat Jump', plio_id, 'Saut vertical à partir d''une position de squat avec atterrissage contrôlé.', 2, array['Quadriceps', 'Fessiers']);
+    end if;
+
+    if not exists (select 1 from public.exercises where name = 'Broad Jump') then
+        insert into public.exercises (name, category_id, description, difficulty, muscle_groups) values
+        ('Broad Jump', plio_id, 'Saut en longueur départ arrêté, cherchant une distance horizontale maximale.', 3, array['Fessiers', 'Ischio-jambiers', 'Quadriceps']);
+    end if;
+
+    if not exists (select 1 from public.exercises where name = 'Tuck Jump') then
+        insert into public.exercises (name, category_id, description, difficulty, muscle_groups) values
+        ('Tuck Jump', plio_id, 'Saut vertical en montant les genoux vers la poitrine au point culminant.', 3, array['Quadriceps', 'Abdominaux', 'Mollets']);
+    end if;
+
+    if not exists (select 1 from public.exercises where name = 'Single Leg Box Jump') then
+        insert into public.exercises (name, category_id, description, difficulty, muscle_groups) values
+        ('Single Leg Box Jump', plio_id, 'Saut sur boîte sur une seule jambe pour travailler l''unilatéral et la stabilité.', 4, array['Quadriceps', 'Fessiers', 'Mollets']);
+    end if;
+
+    if not exists (select 1 from public.exercises where name = 'Ankle Hops') then
+        insert into public.exercises (name, category_id, description, difficulty, muscle_groups) values
+        ('Ankle Hops', plio_id, 'Rebonds rapides en utilisant principalement l''articulation de la cheville.', 1, array['Mollets', 'Tendons d''Achille']);
+    end if;
 
     -- Exercices de force
-    insert into public.exercises (name, category_id, description, difficulty, muscle_groups) values
-    ('Squat arrière (Back Squat)', force_id, 'Squat traditionnel avec barre sur le dos pour construire la force de base.', 3, array['Quadriceps', 'Fessiers', 'Ischio-jambiers']),
-    ('Soulevé de terre (Deadlift)', force_id, 'Soulevé de barre du sol pour renforcer toute la chaîne postérieure.', 3, array['Ischio-jambiers', 'Fessiers', 'Dos']),
-    ('Fentes bulgares (Bulgarian Split Squat)', force_id, 'Squat unilatéral avec un pied surélevé à l''arrière.', 3, array['Quadriceps', 'Fessiers']);
+    if not exists (select 1 from public.exercises where name = 'Squat arrière (Back Squat)') then
+        insert into public.exercises (name, category_id, description, difficulty, muscle_groups) values
+        ('Squat arrière (Back Squat)', force_id, 'Squat traditionnel avec barre sur le dos pour construire la force de base.', 3, array['Quadriceps', 'Fessiers', 'Ischio-jambiers']);
+    end if;
+
+    if not exists (select 1 from public.exercises where name = 'Soulevé de terre (Deadlift)') then
+        insert into public.exercises (name, category_id, description, difficulty, muscle_groups) values
+        ('Soulevé de terre (Deadlift)', force_id, 'Soulevé de barre du sol pour renforcer toute la chaîne postérieure.', 3, array['Ischio-jambiers', 'Fessiers', 'Dos']);
+    end if;
+
+    if not exists (select 1 from public.exercises where name = 'Fentes bulgares (Bulgarian Split Squat)') then
+        insert into public.exercises (name, category_id, description, difficulty, muscle_groups) values
+        ('Fentes bulgares (Bulgarian Split Squat)', force_id, 'Squat unilatéral avec un pied surelé à l''arrière.', 3, array['Quadriceps', 'Fessiers']);
+    end if;
 
     -- Exercices de Cardio & HIIT
-    insert into public.exercises (name, category_id, description, difficulty, muscle_groups) values
-    ('Burpees', hiit_id, 'Enchaînement d''une flexion, planche, pompe, et d''un saut vertical.', 3, array['Full Body', 'Cardio']),
-    ('Mountain Climbers', cardio_id, 'Mouvement de course rapide en position de planche.', 2, array['Abdominaux', 'Cardio']);
+    if not exists (select 1 from public.exercises where name = 'Burpees') then
+        insert into public.exercises (name, category_id, description, difficulty, muscle_groups) values
+        ('Burpees', hiit_id, 'Enchaînement d''une flexion, planche, pompe, et d''un saut vertical.', 3, array['Full Body', 'Cardio']);
+    end if;
+
+    if not exists (select 1 from public.exercises where name = 'Mountain Climbers') then
+        insert into public.exercises (name, category_id, description, difficulty, muscle_groups) values
+        ('Mountain Climbers', cardio_id, 'Mouvement de course rapide en position de planche.', 2, array['Abdominaux', 'Cardio']);
+    end if;
 
     -- Exercices de Souplesse
-    insert into public.exercises (name, category_id, description, difficulty, muscle_groups) values
-    ('Étirement des mollets', souplesse_id, 'Étirement statique ou dynamique du triceps sural.', 1, array['Mollets']),
-    ('Étirement des fléchisseurs de hanche', souplesse_id, 'Étirement en fente basse pour libérer les psoas.', 1, array['Psoas', 'Hanches']);
+    if not exists (select 1 from public.exercises where name = 'Étirement des mollets') then
+        insert into public.exercises (name, category_id, description, difficulty, muscle_groups) values
+        ('Étirement des mollets', souplesse_id, 'Étirement statique ou dynamique du triceps sural.', 1, array['Mollets']);
+    end if;
+
+    if not exists (select 1 from public.exercises where name = 'Étirement des fléchisseurs de hanche') then
+        insert into public.exercises (name, category_id, description, difficulty, muscle_groups) values
+        ('Étirement des fléchisseurs de hanche', souplesse_id, 'Étirement en fente basse pour libérer les psoas.', 1, array['Psoas', 'Hanches']);
+    end if;
 
 end $$;
