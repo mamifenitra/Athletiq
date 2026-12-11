@@ -5,7 +5,7 @@ import { useDebouncedValue } from '../hooks/useDebouncedValue'
 import { formatWorkoutDate } from '../utils/dateHelpers'
 import WorkoutCard from '../components/WorkoutCard'
 import ConfirmDialog from '../components/ConfirmDialog'
-import { useToast } from '../components/ToastProvider'
+import { useToast } from '../hooks/useToast'
 
 export default function WorkoutsList() {
   const [search, setSearch] = useState('')

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { useProfile, useUpdateProfile } from '../hooks/useWorkoutQueries'
-import { useToast } from '../components/ToastProvider'
+import { useToast } from '../hooks/useToast'
 
 export default function ProfilePage() {
   const navigate = useNavigate()

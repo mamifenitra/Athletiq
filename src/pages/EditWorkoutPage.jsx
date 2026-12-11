@@ -1,7 +1,7 @@
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useUpdateWorkout, useWorkout } from '../hooks/useWorkoutQueries'
 import WorkoutForm from '../components/WorkoutForm'
-import { useToast } from '../components/ToastProvider'
+import { useToast } from '../hooks/useToast'
 
 export default function EditWorkoutPage() {
   const { id } = useParams()

@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom'
 import { useCreateWorkout } from '../hooks/useWorkoutQueries'
 import WorkoutForm from '../components/WorkoutForm'
-import { useToast } from '../components/ToastProvider'
+import { useToast } from '../hooks/useToast'
 
 export default function NewWorkout() {
   const navigate = useNavigate()

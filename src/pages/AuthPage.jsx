@@ -51,7 +51,7 @@ export default function AuthPage() {
     <div className="auth-page">
       <div className="auth-card">
         <h1 className="auth-logo">⚡ ATHLÉTIQ</h1>
-        <p className="auth-tagline">Suivi d'entraînement et performance</p>
+        <p className="auth-tagline">Suivi d’entraînement et performance</p>
 
         <div className="auth-tabs">
           <button

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import LoadingScreen from '../components/LoadingScreen'
-import { useToast } from '../components/ToastProvider'
+import { useToast } from '../hooks/useToast'
 
 export default function ResetPasswordPage() {
   const { user, loading, updatePassword } = useAuth()

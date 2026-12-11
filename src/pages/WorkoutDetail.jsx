@@ -4,7 +4,7 @@ import { useDeleteWorkout, useWorkout } from '../hooks/useWorkoutQueries'
 import { getRpeClass } from '../utils/workoutHelpers'
 import { formatWorkoutDate } from '../utils/dateHelpers'
 import ConfirmDialog from '../components/ConfirmDialog'
-import { useToast } from '../components/ToastProvider'
+import { useToast } from '../hooks/useToast'
 
 export default function WorkoutDetail() {
   const { id } = useParams()
@@ -111,7 +111,7 @@ export default function WorkoutDetail() {
           </div>
         </div>
         {workout.notes && (
-          <p className="workout-notes">"{workout.notes}"</p>
+          <p className="workout-notes">« {workout.notes} »</p>
         )}
       </div>
 

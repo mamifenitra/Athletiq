@@ -1,70 +1,97 @@
-# Getting Started with Create React App
+# ATHLÉTIQ
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+Application de suivi d'entraînement et de performance en pliométrie : séances, exercices, RPE, volume hebdomadaire et statistiques.
 
-## Available Scripts
+## Stack
 
-In the project directory, you can run:
+- React 19, React Router 7, React Query 5
+- Vite 8
+- Supabase (PostgreSQL, Auth, RLS, RPC)
+- Recharts, date-fns
+- ESLint, Vitest, Testing Library
 
-### `npm start`
+## Prérequis
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+- Node.js 20.19 ou supérieur (`nvm use` lit `.nvmrc`)
+- Un projet Supabase
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+## Installation
 
-### `npm test`
+```bash
+npm install
+cp .env.example .env
+```
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+Renseignez ensuite dans `.env` :
 
-### `npm run build`
+```bash
+VITE_SUPABASE_URL=https://your-project.supabase.co
+VITE_SUPABASE_ANON_KEY=your-anon-key
+```
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+La clé `anon` est publique par conception : la sécurité repose sur les policies RLS. Ne jamais exposer la clé `service_role` côté client.
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+```bash
+npm run dev
+```
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+L'application est disponible sur http://localhost:3000.
 
-### `npm run eject`
+## Configuration Supabase
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+1. **Nouveau projet** : exécutez `supabase_schema.sql` dans le SQL Editor.
+2. **Projet existant** : appliquez dans l'ordre les fichiers de `supabase/migrations/` (trigger utilisateur, puis index/contraintes/RPC).
+3. **Auth > URL Configuration** : ajoutez `http://localhost:3000/reset-password` et l'URL de production `https://votre-domaine/reset-password` aux Redirect URLs.
+4. Vérifiez que la confirmation d'email est activée si souhaitée ; l'application gère les deux cas.
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+Les écritures de séances passent par les RPC transactionnelles `create_workout_with_sets` et `update_workout_with_sets`.
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
+## Scripts
 
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
+| Commande | Description |
+| --- | --- |
+| `npm run dev` | Serveur de développement Vite |
+| `npm run build` | Build de production dans `dist/` |
+| `npm run preview` | Prévisualisation du build |
+| `npm run lint` | Analyse ESLint |
+| `npm test` | Tests Vitest (exécution unique) |
+| `npm run test:watch` | Tests en mode watch |
 
-## Learn More
+## Structure
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+```text
+src/
+  api/          appels Supabase
+  components/   composants réutilisables
+  hooks/        hooks React Query et auth
+  lib/          client Supabase et QueryClient
+  pages/        pages de l'application
+  test/         configuration des tests
+  utils/        helpers dates, statistiques, formatage
+supabase/
+  migrations/   migrations SQL
+  schema.sql    schéma de référence
+```
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+## Qualité
 
-### Code Splitting
+- ESLint flat config (`eslint.config.js`)
+- Tests unitaires des helpers et composants clés avec Vitest et Testing Library
+- CI GitHub Actions : lint, tests et build sur chaque push et pull request
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
+## Déploiement
 
-### Analyzing the Bundle Size
+Le build produit un site statique dans `dist/`. Les configurations `netlify.toml` et `vercel.json` incluent la réécriture SPA nécessaire aux routes React Router.
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
+Variables d'environnement à définir sur la plateforme :
 
-### Making a Progressive Web App
+```bash
+VITE_SUPABASE_URL
+VITE_SUPABASE_ANON_KEY
+```
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
+## Sécurité
 
-### Advanced Configuration
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+- `.env` est ignoré par git ; seul `.env.example` est versionné.
+- Si une clé a déjà été exposée dans l'historique, régénérez-la dans Supabase (Project Settings > API).
+- Les policies RLS limitent chaque utilisateur à ses propres données.
