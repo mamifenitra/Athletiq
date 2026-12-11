@@ -1,5 +1,11 @@
-import { useState } from 'react'
-import { AuthProvider, useAuth } from './hooks/useAuth'
+import { QueryClientProvider } from '@tanstack/react-query'
+import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom'
+import { AuthProvider } from './hooks/useAuth'
+import { queryClient } from './lib/queryClient'
+import { ToastProvider } from './components/ToastProvider'
+import ErrorBoundary from './components/ErrorBoundary'
+import Layout from './components/Layout'
+import { ProtectedRoute, PublicOnlyRoute } from './components/RouteGuards'
 import AuthPage from './pages/AuthPage'
 import Dashboard from './pages/Dashboard'
 import WorkoutsList from './pages/WorkoutsList'
@@ -9,140 +15,42 @@ import ProfilePage from './pages/ProfilePage'
 import NewWorkout from './pages/NewWorkout'
 import './index.css'
 
-const NAV = [
-  { id: 'dashboard', label: 'Dashboard', icon: '◈' },
-  { id: 'workouts', label: 'Séances', icon: '⊞' },
-  { id: 'exercises', label: 'Exercices', icon: '⊕' },
-  { id: 'profile', label: 'Profil', icon: '◎' },
-]
-
-const MOBILE_NAV = [
-  { id: 'dashboard', label: 'Accueil', icon: '◈' },
-  { id: 'workouts', label: 'Séances', icon: '⊞' },
-  { id: 'new-workout', label: 'Nouveau', icon: '＋', accent: true },
-  { id: 'exercises', label: 'Exos', icon: '⊕' },
-  { id: 'profile', label: 'Profil', icon: '◎' },
-]
-
-function LoadingScreen() {
-  return (
-    <div className="loading-screen">
-      <div className="loading-spinner" />
-      <span className="loading-text">Chargement...</span>
-    </div>
-  )
-}
-
-function AppContent() {
-  const { user, loading } = useAuth()
-  const [page, setPage] = useState('dashboard')
-  const [workoutId, setWorkoutId] = useState(null)
-  const [toast, setToast] = useState(null)
-
-  const showToast = (message) => {
-    setToast(message)
-    setTimeout(() => setToast(null), 3000)
-  }
-
-  const navigate = (targetPage, id) => {
-    setPage(targetPage)
-    if (id) setWorkoutId(id)
-  }
-
-  if (loading) return <LoadingScreen />
-  if (!user) return <AuthPage />
-
-  const renderPage = () => {
-    switch (page) {
-      case 'dashboard': return <Dashboard onNavigate={navigate} />
-      case 'workouts': return <WorkoutsList onNavigate={navigate} />
-      case 'new-workout': return (
-        <NewWorkout
-          onNavigate={navigate}
-          onSaved={() => showToast('✓ Séance enregistrée !')}
-        />
-      )
-      case 'workout-detail': return <WorkoutDetail workoutId={workoutId} onNavigate={navigate} />
-      case 'exercises': return <ExercisesPage />
-      case 'profile': return <ProfilePage />
-      default: return <Dashboard onNavigate={navigate} />
-    }
-  }
-
-  const activeNav = ['dashboard', 'workouts', 'exercises', 'profile'].includes(page)
-    ? page
-    : 'workouts'
-
-  const isMobileNavActive = (navId) => {
-    if (navId === 'workouts') return ['workouts', 'workout-detail'].includes(page)
-    return page === navId
-  }
-
-  return (
-    <div className="app-layout">
-      <aside className="sidebar">
-        <div className="sidebar-logo">
-          <h1>⚡ ATHLÉTIQ</h1>
-          <span>Suivi de performance</span>
-        </div>
-
-        <nav className="sidebar-nav">
-          {NAV.map(item => (
-            <button
-              key={item.id}
-              type="button"
-              className={`nav-item ${activeNav === item.id ? 'active' : ''}`}
-              onClick={() => navigate(item.id)}
-            >
-              <span className="nav-icon">{item.icon}</span>
-              {item.label}
-            </button>
-          ))}
-
-          <div className="sidebar-divider" />
-
-          <button
-            type="button"
-            className="nav-item nav-item--accent"
-            onClick={() => navigate('new-workout')}
-          >
-            <span className="nav-icon">＋</span>
-            Nouvelle séance
-          </button>
-        </nav>
-
-        <div className="sidebar-bottom">
-          <span className="user-email">{user.email}</span>
-        </div>
-      </aside>
-
-      <main className="main-content">
-        {renderPage()}
-      </main>
-
-      <nav className="mobile-nav">
-        {MOBILE_NAV.map(item => (
-          <button
-            key={item.id}
-            type="button"
-            className={`mobile-nav-item ${item.accent ? 'mobile-nav-item--accent' : ''} ${isMobileNavActive(item.id) ? 'active' : ''}`}
-            onClick={() => navigate(item.id)}
-          >
-            <span className="mobile-nav-icon">{item.icon}</span>
-            <span className="mobile-nav-label">{item.label}</span>
-          </button>
-        ))}
-      </nav>
-
-      {toast && <div className="toast" role="status">{toast}</div>}
-    </div>
-  )
-}
+const router = createBrowserRouter([
+  {
+    element: <PublicOnlyRoute />,
+    children: [
+      { path: '/login', element: <AuthPage /> },
+    ],
+  },
+  {
+    element: <ProtectedRoute />,
+    children: [
+      {
+        element: <Layout />,
+        children: [
+          { index: true, element: <Dashboard /> },
+          { path: 'workouts', element: <WorkoutsList /> },
+          { path: 'workouts/new', element: <NewWorkout /> },
+          { path: 'workouts/:id', element: <WorkoutDetail /> },
+          { path: 'exercises', element: <ExercisesPage /> },
+          { path: 'profile', element: <ProfilePage /> },
+        ],
+      },
+    ],
+  },
+  { path: '*', element: <Navigate to="/" replace /> },
+])
 
 export default function App() {
   return (
-    <AuthProvider>
-      <AppContent />
-    </AuthProvider>
+    <ErrorBoundary>
+      <AuthProvider>
+        <QueryClientProvider client={queryClient}>
+          <ToastProvider>
+            <RouterProvider router={router} />
+          </ToastProvider>
+        </QueryClientProvider>
+      </AuthProvider>
+    </ErrorBoundary>
   )
 }

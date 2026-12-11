@@ -1,22 +1,17 @@
-import { useWorkouts, useStats } from '../hooks/useWorkouts'
+import { Link } from 'react-router-dom'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts'
 import { format } from 'date-fns'
 import { fr } from 'date-fns/locale'
-import { getRpeClass, getWorkoutCategories, StarRating } from '../utils/workoutHelpers'
-import { parseWorkoutDate } from '../utils/dateHelpers'
+import { useRecentWorkouts, useStats } from '../hooks/useWorkoutQueries'
+import WorkoutCard from '../components/WorkoutCard'
 
-const CATEGORY_COLORS = {
-  'Pliométrie': '#3b82f6',
-  'Force': '#4ECDC4',
-  'Cardio': '#45B7D1',
-  'HIIT': '#FF4757',
-  'Souplesse': '#96CEB4',
-}
+export default function Dashboard() {
+  const { data: recent = [], isLoading, error, refetch } = useRecentWorkouts(5)
+  const { stats, loading: statsLoading, error: statsError, refetch: refetchStats } = useStats(30)
 
-export default function Dashboard({ onNavigate }) {
-  const { workouts, loading } = useWorkouts()
-  const stats = useStats()
-  const recent = workouts.slice(0, 5)
+  const categoryTotal = stats?.byCategory
+    ? Object.values(stats.byCategory).reduce((total, count) => total + count, 0)
+    : 0
 
   return (
     <div>
@@ -27,9 +22,9 @@ export default function Dashboard({ onNavigate }) {
             {format(new Date(), 'EEEE d MMMM yyyy', { locale: fr })}
           </p>
         </div>
-        <button type="button" className="btn btn-primary" onClick={() => onNavigate('new-workout')}>
+        <Link to="/workouts/new" className="btn btn-primary">
           + Nouvel entraînement
-        </button>
+        </Link>
       </div>
 
       <div className="stats-grid">
@@ -61,6 +56,15 @@ export default function Dashboard({ onNavigate }) {
         </div>
       </div>
 
+      {statsError && (
+        <div className="error-msg" role="alert">
+          Impossible de charger les statistiques.
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => refetchStats()}>
+            Réessayer
+          </button>
+        </div>
+      )}
+
       <div className="grid-2 card--spaced-lg">
         <div className="card">
           <div className="card-header">
@@ -70,7 +74,7 @@ export default function Dashboard({ onNavigate }) {
             <ResponsiveContainer width="100%" height={160}>
               <BarChart data={stats.weeklyVolume} barSize={32}>
                 <XAxis dataKey="week" tick={{ fill: '#606060', fontSize: 11 }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fill: '#606060', fontSize: 11 }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fill: '#606060', fontSize: 11 }} axisLine={false} tickLine={false} allowDecimals={false} />
                 <Tooltip
                   contentStyle={{ background: '#1a1a1a', border: '1px solid #2a2a2a', borderRadius: 4, fontSize: 12 }}
                   cursor={{ fill: 'rgba(255,255,255,0.03)' }}
@@ -79,7 +83,9 @@ export default function Dashboard({ onNavigate }) {
               </BarChart>
             </ResponsiveContainer>
           ) : (
-            <div className="chart-placeholder">Chargement...</div>
+            <div className="chart-placeholder">
+              {statsLoading ? 'Chargement...' : 'Pas encore de données'}
+            </div>
           )}
         </div>
 
@@ -89,19 +95,21 @@ export default function Dashboard({ onNavigate }) {
           </div>
           {stats?.byCategory && Object.keys(stats.byCategory).length > 0 ? (
             <div>
-              {Object.entries(stats.byCategory).slice(0, 5).map(([cat, count]) => {
-                const total = Object.values(stats.byCategory).reduce((a, b) => a + b, 0)
-                const pct = Math.round((count / total) * 100)
+              {Object.entries(stats.byCategory).slice(0, 5).map(([category, count]) => {
+                const percentage = categoryTotal ? Math.round((count / categoryTotal) * 100) : 0
                 return (
-                  <div key={cat} className="category-row">
+                  <div key={category} className="category-row">
                     <div className="category-row-header">
-                      <span>{cat}</span>
-                      <span className="text-muted">{pct}%</span>
+                      <span>{category}</span>
+                      <span className="text-muted">{percentage}%</span>
                     </div>
                     <div className="progress-bar">
                       <div
                         className="progress-fill"
-                        style={{ width: `${pct}%`, background: CATEGORY_COLORS[cat] || 'var(--accent)' }}
+                        style={{
+                          width: `${percentage}%`,
+                          background: stats.categoryColors?.[category] || 'var(--accent)',
+                        }}
                       />
                     </div>
                   </div>
@@ -109,7 +117,9 @@ export default function Dashboard({ onNavigate }) {
               })}
             </div>
           ) : (
-            <p className="text-muted" style={{ fontSize: 13 }}>Pas encore de données</p>
+            <p className="text-muted" style={{ fontSize: 13 }}>
+              {statsLoading ? 'Chargement...' : 'Pas encore de données'}
+            </p>
           )}
         </div>
       </div>
@@ -117,56 +127,33 @@ export default function Dashboard({ onNavigate }) {
       <div className="card">
         <div className="card-header">
           <div className="card-title">Dernières séances</div>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={() => onNavigate('workouts')}>
+          <Link to="/workouts" className="btn btn-ghost btn-sm">
             Voir tout →
-          </button>
+          </Link>
         </div>
 
-        {loading ? (
+        {isLoading ? (
           <p className="text-muted" style={{ fontSize: 13, padding: '20px 0' }}>Chargement...</p>
+        ) : error ? (
+          <div className="empty-state empty-state--compact">
+            <h3>Impossible de charger les séances</h3>
+            <button type="button" className="btn btn-secondary" onClick={() => refetch()}>
+              Réessayer
+            </button>
+          </div>
         ) : recent.length === 0 ? (
           <div className="empty-state empty-state--compact">
             <h3>Aucune séance</h3>
             <p>Commencez par enregistrer votre premier entraînement.</p>
-            <button type="button" className="btn btn-primary" onClick={() => onNavigate('new-workout')}>
+            <Link to="/workouts/new" className="btn btn-primary">
               + Démarrer une séance
-            </button>
+            </Link>
           </div>
         ) : (
           <div className="workout-list">
-            {recent.map(w => {
-              const d = parseWorkoutDate(w.date)
-              const cats = getWorkoutCategories(w.workout_sets)
-              const rpe = w.perceived_effort
-
-              return (
-                <div
-                  key={w.id}
-                  className="workout-card"
-                  onClick={() => onNavigate('workout-detail', w.id)}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={e => e.key === 'Enter' && onNavigate('workout-detail', w.id)}
-                >
-                  <div className="workout-date-box">
-                    <div className="workout-date-day">{format(d, 'd')}</div>
-                    <div className="workout-date-month">{format(d, 'MMM', { locale: fr })}</div>
-                  </div>
-                  <div className="workout-info">
-                    <div className="workout-title">{w.title}</div>
-                    <div className="workout-meta">
-                      {w.duration_minutes && `${w.duration_minutes} min`}
-                      {w.duration_minutes && cats.length > 0 && ' · '}
-                      {cats.join(', ')}
-                    </div>
-                  </div>
-                  {rpe && (
-                    <div className={`rpe-badge rpe-badge--sm ${getRpeClass(rpe)}`}>{rpe}</div>
-                  )}
-                  <StarRating rating={w.rating} size="md" />
-                </div>
-              )
-            })}
+            {recent.map(workout => (
+              <WorkoutCard key={workout.id} workout={workout} />
+            ))}
           </div>
         )}
       </div>

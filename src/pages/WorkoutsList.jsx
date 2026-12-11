@@ -1,38 +1,54 @@
 import { useState } from 'react'
-import { useWorkouts } from '../hooks/useWorkouts'
-import { format } from 'date-fns'
-import { fr } from 'date-fns/locale'
-import { getRpeClass, getWorkoutCategories, StarRating } from '../utils/workoutHelpers'
-import { formatWorkoutDate, parseWorkoutDate } from '../utils/dateHelpers'
+import { Link } from 'react-router-dom'
+import { useDeleteWorkout, useWorkoutsInfinite } from '../hooks/useWorkoutQueries'
+import { useDebouncedValue } from '../hooks/useDebouncedValue'
+import { formatWorkoutDate } from '../utils/dateHelpers'
+import WorkoutCard from '../components/WorkoutCard'
+import ConfirmDialog from '../components/ConfirmDialog'
+import { useToast } from '../components/ToastProvider'
 
-export default function WorkoutsList({ onNavigate }) {
-  const { workouts, loading, deleteWorkout } = useWorkouts()
-  const [filter, setFilter] = useState('')
-  const [deleting, setDeleting] = useState(null)
+export default function WorkoutsList() {
+  const [search, setSearch] = useState('')
+  const [toDelete, setToDelete] = useState(null)
+  const debouncedSearch = useDebouncedValue(search)
+  const showToast = useToast()
 
-  const filtered = workouts.filter(w =>
-    w.title.toLowerCase().includes(filter.toLowerCase())
-  )
+  const {
+    data,
+    isLoading,
+    isError,
+    isFetchingNextPage,
+    hasNextPage,
+    fetchNextPage,
+    refetch,
+  } = useWorkoutsInfinite(debouncedSearch)
+  const deleteMutation = useDeleteWorkout()
 
-  const handleDelete = async (e, id) => {
-    e.stopPropagation()
-    if (!window.confirm('Supprimer cette séance ?')) return
-    setDeleting(id)
-    await deleteWorkout(id)
-    setDeleting(null)
+  const workouts = data?.pages.flatMap(page => page.items) ?? []
+  const total = data?.pages[0]?.count ?? 0
+
+  const handleConfirmDelete = async () => {
+    if (!toDelete) return
+    try {
+      await deleteMutation.mutateAsync(toDelete.id)
+      showToast('Séance supprimée.')
+      setToDelete(null)
+    } catch (error) {
+      showToast(error.message || 'Suppression impossible.', 'error')
+    }
   }
 
-  const groupByMonth = (list) => {
+  const groupByMonth = list => {
     const groups = {}
-    list.forEach(w => {
-      const key = formatWorkoutDate(w.date, 'MMMM yyyy')
+    list.forEach(workout => {
+      const key = formatWorkoutDate(workout.date, 'MMMM yyyy')
       if (!groups[key]) groups[key] = []
-      groups[key].push(w)
+      groups[key].push(workout)
     })
     return groups
   }
 
-  const groups = groupByMonth(filtered)
+  const groups = groupByMonth(workouts)
 
   return (
     <div>
@@ -40,96 +56,101 @@ export default function WorkoutsList({ onNavigate }) {
         <div>
           <h1 className="page-title">Séances</h1>
           <p className="page-subtitle">
-            {workouts.length} entraînement{workouts.length > 1 ? 's' : ''} enregistré{workouts.length > 1 ? 's' : ''}
+            {total} entraînement{total > 1 ? 's' : ''} enregistré{total > 1 ? 's' : ''}
           </p>
         </div>
-        <button type="button" className="btn btn-primary" onClick={() => onNavigate('new-workout')}>
+        <Link to="/workouts/new" className="btn btn-primary">
           + Nouvelle séance
-        </button>
+        </Link>
       </div>
 
       <div className="search-bar">
         <input
           className="form-input"
+          type="search"
           placeholder="Rechercher une séance..."
-          value={filter}
-          onChange={e => setFilter(e.target.value)}
+          value={search}
+          onChange={event => setSearch(event.target.value)}
+          aria-label="Rechercher une séance"
         />
       </div>
 
-      {loading ? (
+      {isLoading ? (
         <div className="empty-state">
           <div className="loading-spinner" />
           <p style={{ marginTop: 16 }}>Chargement...</p>
         </div>
-      ) : filtered.length === 0 ? (
+      ) : isError ? (
         <div className="empty-state">
-          <div className="empty-state-icon">🏋️</div>
-          <h3>Aucune séance</h3>
-          <p>Commencez par enregistrer votre premier entraînement.</p>
-          <button type="button" className="btn btn-primary" onClick={() => onNavigate('new-workout')}>
-            + Démarrer maintenant
+          <h3>Impossible de charger les séances</h3>
+          <button type="button" className="btn btn-secondary" onClick={() => refetch()}>
+            Réessayer
           </button>
         </div>
+      ) : workouts.length === 0 ? (
+        <div className="empty-state">
+          <div className="empty-state-icon">🏋️</div>
+          <h3>{search ? 'Aucun résultat' : 'Aucune séance'}</h3>
+          <p>
+            {search
+              ? 'Aucune séance ne correspond à votre recherche.'
+              : 'Commencez par enregistrer votre premier entraînement.'}
+          </p>
+          {!search && (
+            <Link to="/workouts/new" className="btn btn-primary">
+              + Démarrer maintenant
+            </Link>
+          )}
+        </div>
       ) : (
-        Object.entries(groups).map(([month, ws]) => (
-          <div key={month} className="month-group">
-            <div className="month-divider">
-              <span>{month}</span>
-              <span className="month-divider-line" />
-              <span>{ws.length} séance{ws.length > 1 ? 's' : ''}</span>
+        <>
+          {Object.entries(groups).map(([month, monthWorkouts]) => (
+            <div key={month} className="month-group">
+              <div className="month-divider">
+                <span>{month}</span>
+                <span className="month-divider-line" />
+                <span>{monthWorkouts.length} séance{monthWorkouts.length > 1 ? 's' : ''}</span>
+              </div>
+              <div className="workout-list">
+                {monthWorkouts.map(workout => (
+                  <WorkoutCard
+                    key={workout.id}
+                    workout={workout}
+                    showNotes
+                    showSets
+                    ratingSize="sm"
+                    onDelete={setToDelete}
+                    deleting={deleteMutation.isPending && toDelete?.id === workout.id}
+                  />
+                ))}
+              </div>
             </div>
-            <div className="workout-list">
-              {ws.map(w => {
-                const d = parseWorkoutDate(w.date)
-                const cats = getWorkoutCategories(w.workout_sets)
-                const totalSets = (w.workout_sets || []).length
-                const rpe = w.perceived_effort
+          ))}
 
-                return (
-                  <div
-                    key={w.id}
-                    className="workout-card"
-                    onClick={() => onNavigate('workout-detail', w.id)}
-                    role="button"
-                    tabIndex={0}
-                    onKeyDown={e => e.key === 'Enter' && onNavigate('workout-detail', w.id)}
-                  >
-                    <div className="workout-date-box">
-                      <div className="workout-date-day">{format(d, 'd')}</div>
-                      <div className="workout-date-month">{format(d, 'MMM', { locale: fr })}</div>
-                    </div>
-                    <div className="workout-info">
-                      <div className="workout-title">{w.title}</div>
-                      <div className="workout-meta">
-                        {w.duration_minutes ? `${w.duration_minutes} min` : ''}
-                        {w.duration_minutes && totalSets > 0 ? ' · ' : ''}
-                        {totalSets > 0 ? `${totalSets} série${totalSets > 1 ? 's' : ''}` : ''}
-                        {cats.length > 0 ? ` · ${cats.join(', ')}` : ''}
-                      </div>
-                      {w.notes && <div className="workout-notes-preview">{w.notes}</div>}
-                    </div>
-                    {rpe && (
-                      <div className={`rpe-badge rpe-badge--sm ${getRpeClass(rpe)}`}>{rpe}</div>
-                    )}
-                    <StarRating rating={w.rating} size="sm" />
-                    <button
-                      type="button"
-                      className="btn btn-ghost btn-icon btn-sm"
-                      style={{ color: 'var(--red)', opacity: 0.6 }}
-                      onClick={e => handleDelete(e, w.id)}
-                      disabled={deleting === w.id}
-                      aria-label="Supprimer la séance"
-                    >
-                      🗑
-                    </button>
-                  </div>
-                )
-              })}
+          {hasNextPage && (
+            <div className="load-more">
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => fetchNextPage()}
+                disabled={isFetchingNextPage}
+              >
+                {isFetchingNextPage ? 'Chargement...' : 'Charger plus'}
+              </button>
             </div>
-          </div>
-        ))
+          )}
+        </>
       )}
+
+      <ConfirmDialog
+        open={Boolean(toDelete)}
+        title="Supprimer cette séance ?"
+        message={toDelete ? `« ${toDelete.title} » sera définitivement supprimée.` : ''}
+        confirmLabel="Supprimer"
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setToDelete(null)}
+        busy={deleteMutation.isPending}
+      />
     </div>
   )
 }

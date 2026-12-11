@@ -1,16 +1,17 @@
 import { useState } from 'react'
-import { useExercises } from '../hooks/useWorkouts'
+import { useExerciseCategories, useExercises } from '../hooks/useWorkoutQueries'
 
 const DIFFICULTY = ['', 'Débutant', 'Facile', 'Intermédiaire', 'Avancé', 'Expert']
 
 export default function ExercisesPage() {
-  const { exercises, categories } = useExercises()
+  const { exercises, loading, error, refetch } = useExercises()
+  const { categories } = useExerciseCategories()
   const [catFilter, setCatFilter] = useState(null)
   const [search, setSearch] = useState('')
 
-  const filtered = exercises.filter(e => {
-    if (catFilter && e.category_id !== catFilter) return false
-    if (search && !e.name.toLowerCase().includes(search.toLowerCase())) return false
+  const filtered = exercises.filter(exercise => {
+    if (catFilter && exercise.category_id !== catFilter) return false
+    if (search && !exercise.name.toLowerCase().includes(search.toLowerCase())) return false
     return true
   })
 
@@ -26,10 +27,12 @@ export default function ExercisesPage() {
       <div className="search-bar">
         <input
           className="form-input"
+          type="search"
           style={{ marginBottom: 12 }}
           placeholder="Rechercher un exercice..."
           value={search}
-          onChange={e => setSearch(e.target.value)}
+          onChange={event => setSearch(event.target.value)}
+          aria-label="Rechercher un exercice"
         />
         <div className="category-filters">
           <button
@@ -39,61 +42,79 @@ export default function ExercisesPage() {
           >
             Tous
           </button>
-          {categories.map(c => (
+          {categories.map(category => (
             <button
-              key={c.id}
+              key={category.id}
               type="button"
-              className={`btn ${catFilter === c.id ? 'btn-primary' : 'btn-secondary'} btn-sm`}
-              onClick={() => setCatFilter(catFilter === c.id ? null : c.id)}
+              className={`btn ${catFilter === category.id ? 'btn-primary' : 'btn-secondary'} btn-sm`}
+              onClick={() => setCatFilter(catFilter === category.id ? null : category.id)}
             >
-              {c.icon} {c.name}
+              {category.icon} {category.name}
             </button>
           ))}
         </div>
       </div>
 
-      <div className="exercise-grid">
-        {filtered.map(ex => (
-          <div key={ex.id} className="card">
-            <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
-              <span className="exercise-card-icon">{ex.exercise_categories?.icon || '🏋️'}</span>
-              <div style={{ flex: 1 }}>
-                <div className="exercise-card-name">{ex.name}</div>
-                {ex.description && (
-                  <p className="exercise-card-desc">{ex.description}</p>
-                )}
-                {ex.difficulty && (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8 }}>
-                    <div className="difficulty-dots">
-                      {[1, 2, 3, 4, 5].map(i => (
-                        <div
-                          key={i}
-                          className={`difficulty-dot ${i <= ex.difficulty ? 'difficulty-dot--filled' : ''}`}
-                          style={i <= ex.difficulty ? { background: ex.exercise_categories?.color || undefined } : undefined}
-                        />
-                      ))}
-                    </div>
-                    <span className="text-muted" style={{ fontSize: 10 }}>{DIFFICULTY[ex.difficulty]}</span>
-                  </div>
-                )}
-                {ex.muscle_groups?.length > 0 && (
-                  <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
-                    {ex.muscle_groups.map(m => (
-                      <span key={m} className="tag">{m}</span>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {filtered.length === 0 && (
+      {loading ? (
         <div className="empty-state">
-          <h3>Aucun exercice trouvé</h3>
-          <p>Modifiez vos filtres</p>
+          <div className="loading-spinner" />
+          <p style={{ marginTop: 16 }}>Chargement...</p>
         </div>
+      ) : error ? (
+        <div className="empty-state">
+          <h3>Impossible de charger les exercices</h3>
+          <button type="button" className="btn btn-secondary" onClick={() => refetch()}>
+            Réessayer
+          </button>
+        </div>
+      ) : (
+        <>
+          <div className="exercise-grid">
+            {filtered.map(exercise => (
+              <div key={exercise.id} className="card">
+                <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+                  <span className="exercise-card-icon">{exercise.exercise_categories?.icon || '🏋️'}</span>
+                  <div style={{ flex: 1 }}>
+                    <div className="exercise-card-name">{exercise.name}</div>
+                    {exercise.description && (
+                      <p className="exercise-card-desc">{exercise.description}</p>
+                    )}
+                    {exercise.difficulty && (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8 }}>
+                        <div className="difficulty-dots">
+                          {[1, 2, 3, 4, 5].map(level => (
+                            <div
+                              key={level}
+                              className={`difficulty-dot ${level <= exercise.difficulty ? 'difficulty-dot--filled' : ''}`}
+                              style={level <= exercise.difficulty
+                                ? { background: exercise.exercise_categories?.color || undefined }
+                                : undefined}
+                            />
+                          ))}
+                        </div>
+                        <span className="text-muted" style={{ fontSize: 10 }}>{DIFFICULTY[exercise.difficulty]}</span>
+                      </div>
+                    )}
+                    {exercise.muscle_groups?.length > 0 && (
+                      <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+                        {exercise.muscle_groups.map(muscle => (
+                          <span key={muscle} className="tag">{muscle}</span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {filtered.length === 0 && (
+            <div className="empty-state">
+              <h3>Aucun exercice trouvé</h3>
+              <p>Modifiez vos filtres</p>
+            </div>
+          )}
+        </>
       )}
     </div>
   )

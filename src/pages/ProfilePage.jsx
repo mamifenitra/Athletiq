@@ -1,33 +1,65 @@
-import { useState, useEffect } from 'react'
+import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
-import { supabase } from '../lib/supabase'
+import { useProfile, useUpdateProfile } from '../hooks/useWorkoutQueries'
+import { useToast } from '../components/ToastProvider'
 
 export default function ProfilePage() {
+  const navigate = useNavigate()
+  const showToast = useToast()
   const { user, signOut } = useAuth()
-  const [profile, setProfile] = useState({})
-  const [saving, setSaving] = useState(false)
-  const [saved, setSaved] = useState(false)
+  const { profile, loading, error, refetch } = useProfile()
+  const updateProfile = useUpdateProfile()
+  const [form, setForm] = useState({})
 
   useEffect(() => {
-    if (!user) return
-    supabase.from('profiles').select('*').eq('id', user.id).single()
-      .then(({ data }) => { if (data) setProfile(data) })
-  }, [user])
+    if (profile) setForm(profile)
+  }, [profile])
 
   const save = async () => {
-    setSaving(true)
-    await supabase.from('profiles').upsert({ ...profile, id: user.id })
-    setSaving(false)
-    setSaved(true)
-    setTimeout(() => setSaved(false), 2000)
+    try {
+      await updateProfile.mutateAsync(form)
+      showToast('Profil sauvegardé !')
+    } catch (saveError) {
+      showToast(saveError.message || 'Sauvegarde impossible.', 'error')
+    }
   }
 
-  const initials = (profile?.full_name || user?.email || '?')
+  const handleSignOut = async () => {
+    const result = await signOut()
+    if (result.error) {
+      showToast(result.error, 'error')
+      return
+    }
+    navigate('/login')
+  }
+
+  const initials = (form.full_name || user?.email || '?')
     .split(' ')
-    .map(w => w[0])
+    .map(word => word[0])
     .join('')
     .slice(0, 2)
     .toUpperCase()
+
+  if (loading) {
+    return (
+      <div className="empty-state">
+        <div className="loading-spinner" />
+        <p style={{ marginTop: 16 }}>Chargement...</p>
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="empty-state">
+        <h3>Impossible de charger le profil</h3>
+        <button type="button" className="btn btn-secondary" onClick={() => refetch()}>
+          Réessayer
+        </button>
+      </div>
+    )
+  }
 
   return (
     <div>
@@ -50,7 +82,7 @@ export default function ProfilePage() {
           </div>
           <div>
             <div style={{ fontFamily: 'Barlow Condensed', fontSize: 20, fontWeight: 700, textTransform: 'uppercase' }}>
-              {profile?.full_name || 'Athlète'}
+              {form.full_name || 'Athlète'}
             </div>
             <div className="text-muted" style={{ fontSize: 12 }}>{user?.email}</div>
           </div>
@@ -61,8 +93,8 @@ export default function ProfilePage() {
           <input
             id="full_name"
             className="form-input"
-            value={profile?.full_name || ''}
-            onChange={e => setProfile(p => ({ ...p, full_name: e.target.value }))}
+            value={form.full_name || ''}
+            onChange={event => setForm(current => ({ ...current, full_name: event.target.value }))}
             placeholder="Jean Dupont"
           />
         </div>
@@ -71,8 +103,8 @@ export default function ProfilePage() {
           <input
             id="username"
             className="form-input"
-            value={profile?.username || ''}
-            onChange={e => setProfile(p => ({ ...p, username: e.target.value }))}
+            value={form.username || ''}
+            onChange={event => setForm(current => ({ ...current, username: event.target.value }))}
             placeholder="@athlete"
           />
         </div>
@@ -84,8 +116,8 @@ export default function ProfilePage() {
               className="form-input"
               type="number"
               step="0.1"
-              value={profile?.weight_kg || ''}
-              onChange={e => setProfile(p => ({ ...p, weight_kg: e.target.value }))}
+              value={form.weight_kg || ''}
+              onChange={event => setForm(current => ({ ...current, weight_kg: event.target.value }))}
               placeholder="75"
             />
           </div>
@@ -96,17 +128,22 @@ export default function ProfilePage() {
               className="form-input"
               type="number"
               step="0.5"
-              value={profile?.height_cm || ''}
-              onChange={e => setProfile(p => ({ ...p, height_cm: e.target.value }))}
+              value={form.height_cm || ''}
+              onChange={event => setForm(current => ({ ...current, height_cm: event.target.value }))}
               placeholder="180"
             />
           </div>
         </div>
         <div className="btn-group" style={{ marginTop: 20 }}>
-          <button type="button" className="btn btn-primary" onClick={save} disabled={saving}>
-            {saved ? '✓ Sauvegardé !' : saving ? 'Sauvegarde...' : 'Sauvegarder'}
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={save}
+            disabled={updateProfile.isPending}
+          >
+            {updateProfile.isPending ? 'Sauvegarde...' : 'Sauvegarder'}
           </button>
-          <button type="button" className="btn btn-danger" onClick={signOut}>
+          <button type="button" className="btn btn-danger" onClick={handleSignOut}>
             Déconnexion
           </button>
         </div>

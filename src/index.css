@@ -489,6 +489,9 @@ h1, h2, h3, h4 {
 /* Workout list */
 .workout-list { display: flex; flex-direction: column; gap: 12px; }
 
+.workout-card-row { display: flex; align-items: stretch; gap: 8px; }
+.workout-card-row .workout-card { flex: 1; }
+
 .workout-card {
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0.015)),
@@ -501,6 +504,19 @@ h1, h2, h3, h4 {
   gap: 16px;
   cursor: pointer;
   transition: all var(--transition);
+  width: 100%;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.workout-card-delete { align-self: center; color: var(--red); opacity: 0.6; }
+.workout-card-delete:hover:not(:disabled) { opacity: 1; }
+
+.load-more {
+  display: flex;
+  justify-content: center;
+  margin-top: 20px;
 }
 
 .workout-card:hover {
@@ -602,6 +618,11 @@ h1, h2, h3, h4 {
   font-size: 14px;
   cursor: pointer;
   transition: color var(--transition), transform var(--transition);
+  background: none;
+  border: none;
+  padding: 0;
+  font-family: inherit;
+  line-height: 1;
 }
 
 .rating-star.filled { color: var(--yellow); }
@@ -839,6 +860,20 @@ h1, h2, h3, h4 {
   animation: toastIn 0.3s ease;
   box-shadow: var(--shadow);
   backdrop-filter: blur(10px);
+}
+
+.toast--error { border-left-color: var(--red); }
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 @keyframes toastIn {

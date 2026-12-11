@@ -1,9 +1,18 @@
-import { useWorkout } from '../hooks/useWorkouts'
+import { useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useDeleteWorkout, useWorkout } from '../hooks/useWorkoutQueries'
 import { getRpeClass } from '../utils/workoutHelpers'
 import { formatWorkoutDate } from '../utils/dateHelpers'
+import ConfirmDialog from '../components/ConfirmDialog'
+import { useToast } from '../components/ToastProvider'
 
-export default function WorkoutDetail({ workoutId, onNavigate }) {
-  const { workout, loading, error } = useWorkout(workoutId)
+export default function WorkoutDetail() {
+  const { id } = useParams()
+  const navigate = useNavigate()
+  const showToast = useToast()
+  const { workout, loading, error, refetch } = useWorkout(id)
+  const deleteMutation = useDeleteWorkout()
+  const [confirmDelete, setConfirmDelete] = useState(false)
 
   if (loading) {
     return (
@@ -18,37 +27,53 @@ export default function WorkoutDetail({ workoutId, onNavigate }) {
     return (
       <div className="empty-state">
         <h3>Séance introuvable</h3>
-        <button type="button" className="btn btn-secondary" onClick={() => onNavigate('workouts')}>
-          ← Retour
-        </button>
+        <div className="btn-group" style={{ justifyContent: 'center' }}>
+          <Link to="/workouts" className="btn btn-secondary">← Retour</Link>
+          <button type="button" className="btn btn-ghost" onClick={() => refetch()}>
+            Réessayer
+          </button>
+        </div>
       </div>
     )
   }
 
   const byExercise = {}
-  ;(workout.workout_sets || []).forEach(s => {
-    const key = s.exercise_id
-    if (!byExercise[key]) byExercise[key] = { exercise: s.exercises, sets: [] }
-    byExercise[key].sets.push(s)
+  ;(workout.workout_sets || []).forEach(set => {
+    const key = set.exercise_id
+    if (!byExercise[key]) byExercise[key] = { exercise: set.exercises, sets: [] }
+    byExercise[key].sets.push(set)
   })
 
   const rpe = workout.perceived_effort
+
+  const handleDelete = async () => {
+    try {
+      await deleteMutation.mutateAsync(workout.id)
+      showToast('Séance supprimée.')
+      navigate('/workouts')
+    } catch (deleteError) {
+      showToast(deleteError.message || 'Suppression impossible.', 'error')
+    }
+  }
 
   return (
     <div>
       <div className="page-header">
         <div>
+          <Link to="/workouts" className="btn btn-ghost btn-sm back-link">
+            ← Retour
+          </Link>
+          <h1 className="page-title">{workout.title}</h1>
+          <p className="page-subtitle">{formatWorkoutDate(workout.date)}</p>
+        </div>
+        <div className="btn-group">
           <button
             type="button"
-            className="btn btn-ghost btn-sm back-link"
-            onClick={() => onNavigate('workouts')}
+            className="btn btn-danger"
+            onClick={() => setConfirmDelete(true)}
           >
-            ← Retour
+            Supprimer
           </button>
-          <h1 className="page-title">{workout.title}</h1>
-          <p className="page-subtitle">
-            {formatWorkoutDate(workout.date)}
-          </p>
         </div>
       </div>
 
@@ -93,7 +118,7 @@ export default function WorkoutDetail({ workoutId, onNavigate }) {
         </div>
       ) : (
         Object.values(byExercise).map(({ exercise, sets }) => (
-          <div key={exercise?.id} className="card card--spaced">
+          <div key={exercise?.id || sets[0]?.exercise_id} className="card card--spaced">
             <div className="card-header">
               <div className="exercise-block-header">
                 <span className="exercise-block-icon">{exercise?.exercise_categories?.icon || '🏋️'}</span>
@@ -109,23 +134,23 @@ export default function WorkoutDetail({ workoutId, onNavigate }) {
               <thead>
                 <tr>
                   <th>#</th>
-                  {sets.some(s => s.reps) && <th>Reps</th>}
-                  {sets.some(s => s.weight_kg) && <th>Poids</th>}
-                  {sets.some(s => s.height_cm) && <th>Hauteur</th>}
-                  {sets.some(s => s.rest_seconds) && <th>Repos</th>}
+                  {sets.some(set => set.reps) && <th>Reps</th>}
+                  {sets.some(set => set.weight_kg) && <th>Poids</th>}
+                  {sets.some(set => set.height_cm) && <th>Hauteur</th>}
+                  {sets.some(set => set.rest_seconds) && <th>Repos</th>}
                 </tr>
               </thead>
               <tbody>
-                {sets.map(s => (
-                  <tr key={s.id}>
-                    <td className="text-muted" style={{ textAlign: 'center' }}>{s.set_number}</td>
-                    {sets.some(x => x.reps) && <td>{s.reps ? `${s.reps} reps` : '—'}</td>}
-                    {sets.some(x => x.weight_kg) && <td>{s.weight_kg ? `${s.weight_kg} kg` : '—'}</td>}
-                    {sets.some(x => x.height_cm) && (
-                      <td className="text-accent">{s.height_cm ? `${s.height_cm} cm` : '—'}</td>
+                {sets.map(set => (
+                  <tr key={set.id}>
+                    <td className="text-muted" style={{ textAlign: 'center' }}>{set.set_number}</td>
+                    {sets.some(item => item.reps) && <td>{set.reps ? `${set.reps} reps` : '—'}</td>}
+                    {sets.some(item => item.weight_kg) && <td>{set.weight_kg ? `${set.weight_kg} kg` : '—'}</td>}
+                    {sets.some(item => item.height_cm) && (
+                      <td className="text-accent">{set.height_cm ? `${set.height_cm} cm` : '—'}</td>
                     )}
-                    {sets.some(x => x.rest_seconds) && (
-                      <td style={{ color: 'var(--text-2)' }}>{s.rest_seconds ? `${s.rest_seconds}s` : '—'}</td>
+                    {sets.some(item => item.rest_seconds) && (
+                      <td style={{ color: 'var(--text-2)' }}>{set.rest_seconds ? `${set.rest_seconds}s` : '—'}</td>
                     )}
                   </tr>
                 ))}
@@ -134,6 +159,16 @@ export default function WorkoutDetail({ workoutId, onNavigate }) {
           </div>
         ))
       )}
+
+      <ConfirmDialog
+        open={confirmDelete}
+        title="Supprimer cette séance ?"
+        message={`« ${workout.title} » sera définitivement supprimée.`}
+        confirmLabel="Supprimer"
+        onConfirm={handleDelete}
+        onCancel={() => setConfirmDelete(false)}
+        busy={deleteMutation.isPending}
+      />
     </div>
   )
 }
