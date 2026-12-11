@@ -81,25 +81,23 @@ export async function fetchStatsWorkouts(userId, days = 30) {
   return data || []
 }
 
-export async function createWorkout({ userId, workout, sets = [] }) {
-  const { data, error } = await supabase
-    .from('workouts')
-    .insert({ ...workout, user_id: userId })
-    .select()
-    .single()
+export async function createWorkout({ workout, sets = [] }) {
+  const { data, error } = await supabase.rpc('create_workout_with_sets', {
+    p_workout: workout,
+    p_sets: sets,
+  })
   if (error) throw error
+  return { id: data }
+}
 
-  if (sets.length > 0) {
-    const { error: setsError } = await supabase
-      .from('workout_sets')
-      .insert(sets.map(set => ({ ...set, workout_id: data.id })))
-    if (setsError) {
-      await supabase.from('workouts').delete().eq('id', data.id)
-      throw setsError
-    }
-  }
-
-  return data
+export async function updateWorkout({ workoutId, workout, sets = [] }) {
+  const { data, error } = await supabase.rpc('update_workout_with_sets', {
+    p_workout_id: workoutId,
+    p_workout: workout,
+    p_sets: sets,
+  })
+  if (error) throw error
+  return { id: data }
 }
 
 export async function deleteWorkout(id, userId) {

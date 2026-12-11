@@ -7,6 +7,7 @@ import {
   fetchStatsWorkouts,
   fetchWorkoutById,
   fetchWorkoutsPage,
+  updateWorkout,
 } from '../api/workouts'
 import { fetchExerciseCategories, fetchExercises } from '../api/exercises'
 import { fetchProfile, saveProfile } from '../api/profile'
@@ -126,11 +127,19 @@ function useInvalidateWorkoutData() {
 }
 
 export function useCreateWorkout() {
-  const { user } = useAuth()
   const invalidate = useInvalidateWorkoutData()
 
   return useMutation({
-    mutationFn: ({ workout, sets }) => createWorkout({ userId: user.id, workout, sets }),
+    mutationFn: ({ workout, sets }) => createWorkout({ workout, sets }),
+    onSuccess: data => invalidate(data.id),
+  })
+}
+
+export function useUpdateWorkout() {
+  const invalidate = useInvalidateWorkoutData()
+
+  return useMutation({
+    mutationFn: ({ workoutId, workout, sets }) => updateWorkout({ workoutId, workout, sets }),
     onSuccess: data => invalidate(data.id),
   })
 }

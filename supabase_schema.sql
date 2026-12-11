@@ -87,7 +87,7 @@ create table public.workouts (
     user_id uuid references auth.users(id) on delete cascade not null,
     title text not null,
     date date default current_date not null,
-    duration_minutes integer,
+    duration_minutes integer check (duration_minutes >= 0),
     rating integer check (rating >= 1 and rating <= 5),
     perceived_effort integer check (perceived_effort >= 1 and perceived_effort <= 10),
     notes text,
@@ -126,13 +126,19 @@ create table public.workout_sets (
     id uuid default gen_random_uuid() primary key,
     workout_id uuid references public.workouts(id) on delete cascade not null,
     exercise_id uuid references public.exercises(id) on delete cascade not null,
-    set_number integer not null,
-    reps integer,
-    weight_kg numeric,
-    height_cm numeric,
-    rest_seconds integer,
-    created_at timestamp with time zone default timezone('utc'::text, now()) not null
+    set_number integer not null check (set_number >= 1),
+    reps integer check (reps >= 0),
+    weight_kg numeric check (weight_kg >= 0),
+    height_cm numeric check (height_cm >= 0),
+    rest_seconds integer check (rest_seconds >= 0),
+    created_at timestamp with time zone default timezone('utc'::text, now()) not null,
+    unique (workout_id, exercise_id, set_number)
 );
+
+create index workouts_user_date_idx on public.workouts (user_id, date desc);
+create index workout_sets_workout_idx on public.workout_sets (workout_id);
+create index workout_sets_exercise_idx on public.workout_sets (exercise_id);
+create index exercises_category_idx on public.exercises (category_id);
 
 -- Activation RLS
 alter table public.workout_sets enable row level security;
@@ -217,6 +223,139 @@ drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
   after insert on auth.users
   for each row execute procedure public.handle_new_user();
+
+
+-- Mise à jour automatique de profiles.updated_at
+create or replace function public.set_profiles_updated_at()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  new.updated_at = timezone('utc'::text, now());
+  return new;
+end;
+$$;
+
+create trigger profiles_set_updated_at
+  before update on public.profiles
+  for each row execute procedure public.set_profiles_updated_at();
+
+
+-- RPC transactionnelles de création et modification des séances
+create or replace function public.create_workout_with_sets(
+  p_workout jsonb,
+  p_sets jsonb default '[]'::jsonb
+)
+returns uuid
+language plpgsql
+security invoker
+set search_path = public
+as $$
+declare
+  v_workout_id uuid;
+begin
+  if auth.uid() is null then
+    raise exception 'Authentication required';
+  end if;
+
+  if btrim(coalesce(p_workout->>'title', '')) = '' then
+    raise exception 'Workout title is required';
+  end if;
+
+  insert into public.workouts (
+    user_id, title, date, duration_minutes, rating, perceived_effort, notes, status
+  )
+  values (
+    auth.uid(),
+    btrim(p_workout->>'title'),
+    coalesce((p_workout->>'date')::date, current_date),
+    nullif(p_workout->>'duration_minutes', '')::integer,
+    nullif(p_workout->>'rating', '')::integer,
+    nullif(p_workout->>'perceived_effort', '')::integer,
+    nullif(p_workout->>'notes', ''),
+    coalesce(nullif(p_workout->>'status', ''), 'completed')
+  )
+  returning id into v_workout_id;
+
+  insert into public.workout_sets (
+    workout_id, exercise_id, set_number, reps, weight_kg, height_cm, rest_seconds
+  )
+  select
+    v_workout_id,
+    (s->>'exercise_id')::uuid,
+    coalesce((s->>'set_number')::integer, 1),
+    nullif(s->>'reps', '')::integer,
+    nullif(s->>'weight_kg', '')::numeric,
+    nullif(s->>'height_cm', '')::numeric,
+    nullif(s->>'rest_seconds', '')::integer
+  from jsonb_array_elements(coalesce(p_sets, '[]'::jsonb)) as s
+  where (s->>'exercise_id') is not null;
+
+  return v_workout_id;
+end;
+$$;
+
+create or replace function public.update_workout_with_sets(
+  p_workout_id uuid,
+  p_workout jsonb,
+  p_sets jsonb default '[]'::jsonb
+)
+returns uuid
+language plpgsql
+security invoker
+set search_path = public
+as $$
+declare
+  v_workout_id uuid;
+begin
+  if auth.uid() is null then
+    raise exception 'Authentication required';
+  end if;
+
+  update public.workouts
+  set
+    title = coalesce(nullif(btrim(p_workout->>'title'), ''), title),
+    date = coalesce((p_workout->>'date')::date, date),
+    duration_minutes = nullif(p_workout->>'duration_minutes', '')::integer,
+    rating = nullif(p_workout->>'rating', '')::integer,
+    perceived_effort = nullif(p_workout->>'perceived_effort', '')::integer,
+    notes = nullif(p_workout->>'notes', ''),
+    status = coalesce(nullif(p_workout->>'status', ''), status)
+  where id = p_workout_id
+    and user_id = auth.uid()
+  returning id into v_workout_id;
+
+  if v_workout_id is null then
+    raise exception 'Workout not found';
+  end if;
+
+  delete from public.workout_sets
+  where workout_id = v_workout_id;
+
+  insert into public.workout_sets (
+    workout_id, exercise_id, set_number, reps, weight_kg, height_cm, rest_seconds
+  )
+  select
+    v_workout_id,
+    (s->>'exercise_id')::uuid,
+    coalesce((s->>'set_number')::integer, 1),
+    nullif(s->>'reps', '')::integer,
+    nullif(s->>'weight_kg', '')::numeric,
+    nullif(s->>'height_cm', '')::numeric,
+    nullif(s->>'rest_seconds', '')::integer
+  from jsonb_array_elements(coalesce(p_sets, '[]'::jsonb)) as s
+  where (s->>'exercise_id') is not null;
+
+  return v_workout_id;
+end;
+$$;
+
+revoke execute on function public.create_workout_with_sets(jsonb, jsonb) from public;
+revoke execute on function public.update_workout_with_sets(uuid, jsonb, jsonb) from public;
+
+grant execute on function public.create_workout_with_sets(jsonb, jsonb) to authenticated;
+grant execute on function public.update_workout_with_sets(uuid, jsonb, jsonb) to authenticated;
 
 
 -- ==============================================================
