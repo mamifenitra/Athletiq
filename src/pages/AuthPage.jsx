@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { getAuthErrorMessage } from '../utils/authErrors'
 
@@ -117,6 +118,12 @@ export default function AuthPage() {
             {loading ? 'Chargement...' : tab === 'login' ? '→ Se connecter' : '→ Créer le compte'}
           </button>
         </form>
+
+        {tab === 'login' && (
+          <div className="auth-link-row">
+            <Link to="/forgot-password">Mot de passe oublié ?</Link>
+          </div>
+        )}
       </div>
     </div>
   )

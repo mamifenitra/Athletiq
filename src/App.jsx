@@ -13,6 +13,9 @@ import WorkoutDetail from './pages/WorkoutDetail'
 import ExercisesPage from './pages/ExercisesPage'
 import ProfilePage from './pages/ProfilePage'
 import NewWorkout from './pages/NewWorkout'
+import EditWorkoutPage from './pages/EditWorkoutPage'
+import ForgotPasswordPage from './pages/ForgotPasswordPage'
+import ResetPasswordPage from './pages/ResetPasswordPage'
 import './index.css'
 
 const router = createBrowserRouter([
@@ -20,7 +23,12 @@ const router = createBrowserRouter([
     element: <PublicOnlyRoute />,
     children: [
       { path: '/login', element: <AuthPage /> },
+      { path: '/forgot-password', element: <ForgotPasswordPage /> },
     ],
+  },
+  {
+    path: '/reset-password',
+    element: <ResetPasswordPage />,
   },
   {
     element: <ProtectedRoute />,
@@ -32,6 +40,7 @@ const router = createBrowserRouter([
           { path: 'workouts', element: <WorkoutsList /> },
           { path: 'workouts/new', element: <NewWorkout /> },
           { path: 'workouts/:id', element: <WorkoutDetail /> },
+          { path: 'workouts/:id/edit', element: <EditWorkoutPage /> },
           { path: 'exercises', element: <ExercisesPage /> },
           { path: 'profile', element: <ProfilePage /> },
         ],

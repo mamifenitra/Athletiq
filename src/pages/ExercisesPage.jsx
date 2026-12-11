@@ -92,7 +92,7 @@ export default function ExercisesPage() {
                             />
                           ))}
                         </div>
-                        <span className="text-muted" style={{ fontSize: 10 }}>{DIFFICULTY[exercise.difficulty]}</span>
+                        <span className="text-muted" style={{ fontSize: 11 }}>{DIFFICULTY[exercise.difficulty]}</span>
                       </div>
                     )}
                     {exercise.muscle_groups?.length > 0 && (

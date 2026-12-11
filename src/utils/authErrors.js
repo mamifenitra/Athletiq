@@ -7,6 +7,7 @@ const MESSAGES = [
   ['Email rate limit exceeded', 'Trop de tentatives. Réessayez dans quelques minutes.'],
   ['For security purposes', 'Pour des raisons de sécurité, patientez avant de réessayer.'],
   ['Signup requires a valid password', 'Le mot de passe est invalide.'],
+  ['New password should be different from the old password', 'Le nouveau mot de passe doit être différent de l’ancien.'],
   ['Auth session missing', 'Votre session a expiré. Reconnectez-vous.'],
 ]
 

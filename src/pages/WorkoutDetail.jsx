@@ -67,6 +67,9 @@ export default function WorkoutDetail() {
           <p className="page-subtitle">{formatWorkoutDate(workout.date)}</p>
         </div>
         <div className="btn-group">
+          <Link to={`/workouts/${workout.id}/edit`} className="btn btn-secondary">
+            Modifier
+          </Link>
           <button
             type="button"
             className="btn btn-danger"

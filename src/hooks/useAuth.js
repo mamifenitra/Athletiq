@@ -65,8 +65,40 @@ export function AuthProvider({ children }) {
     }
   }
 
+  const resetPassword = async (email) => {
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: `${window.location.origin}/reset-password`,
+      })
+      if (error) throw error
+      return { error: null }
+    } catch (error) {
+      console.error("Erreur lors de l'envoi du lien:", error.message)
+      return { error: getAuthErrorMessage(error.message) }
+    }
+  }
+
+  const updatePassword = async (password) => {
+    try {
+      const { error } = await supabase.auth.updateUser({ password })
+      if (error) throw error
+      return { error: null }
+    } catch (error) {
+      console.error('Erreur lors de la mise à jour du mot de passe:', error.message)
+      return { error: getAuthErrorMessage(error.message) }
+    }
+  }
+
   return (
-    <AuthContext.Provider value={{ user, loading, signUp, signIn, signOut }}>
+    <AuthContext.Provider value={{
+      user,
+      loading,
+      signUp,
+      signIn,
+      signOut,
+      resetPassword,
+      updatePassword,
+    }}>
       {children}
     </AuthContext.Provider>
   )

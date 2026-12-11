@@ -240,7 +240,7 @@ h1, h2, h3, h4 {
 .mobile-nav-icon { font-size: 18px; line-height: 1; }
 
 .mobile-nav-label {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.03em;
@@ -543,7 +543,7 @@ h1, h2, h3, h4 {
 }
 
 .workout-date-month {
-  font-size: 10px;
+  font-size: 11px;
   color: var(--text-2);
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -623,7 +623,19 @@ h1, h2, h3, h4 {
   padding: 0;
   font-family: inherit;
   line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
+
+.rating-star:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.rating-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.rating-fieldset, .rpe-fieldset { border: 0; padding: 0; margin: 0; }
 
 .rating-star.filled { color: var(--yellow); }
 .rating-star:hover { transform: scale(1.15); }
@@ -651,6 +663,7 @@ h1, h2, h3, h4 {
 
 .rpe-badge--sm { width: 36px; height: 36px; font-size: 14px; }
 .rpe-badge--clickable { cursor: pointer; border: none; background: transparent; transition: opacity var(--transition); }
+.rpe-badge--clickable:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 .rpe-badge--dimmed { opacity: 0.3; }
 
 .rpe-low { color: var(--green); border-color: var(--green); }
@@ -713,7 +726,7 @@ h1, h2, h3, h4 {
 .sets-table { width: 100%; border-collapse: collapse; }
 .sets-table th {
   text-align: left;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.1em;
@@ -758,6 +771,7 @@ h1, h2, h3, h4 {
 }
 
 .exercise-option:hover { background: var(--bg-4); }
+.exercise-option--active { background: var(--bg-4); }
 .exercise-option-name { font-size: 14px; font-weight: 500; }
 .exercise-option-meta { font-size: 11px; color: var(--text-3); }
 .exercise-option-icon { font-size: 18px; }
@@ -960,6 +974,15 @@ h1, h2, h3, h4 {
   border-radius: var(--radius);
   margin-bottom: 16px;
 }
+
+.auth-link-row {
+  margin-top: 18px;
+  text-align: center;
+  font-size: 13px;
+}
+
+.auth-link-row a { color: var(--accent-2); }
+.auth-link-row a:hover { text-decoration: underline; }
 
 .info-msg {
   font-size: 13px;
