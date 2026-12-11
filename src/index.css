@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;500;600;700;800&family=Barlow+Condensed:wght@600;700;800;900&display=swap');
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -922,6 +922,16 @@ h1, h2, h3, h4 {
   padding: 10px 14px;
   background: rgba(255, 71, 87, 0.1);
   border: 1px solid rgba(255, 71, 87, 0.2);
+  border-radius: var(--radius);
+  margin-bottom: 16px;
+}
+
+.info-msg {
+  font-size: 13px;
+  color: var(--green);
+  padding: 10px 14px;
+  background: rgba(57, 217, 138, 0.1);
+  border: 1px solid rgba(57, 217, 138, 0.2);
   border-radius: var(--radius);
   margin-bottom: 16px;
 }

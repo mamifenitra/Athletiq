@@ -3,6 +3,7 @@ import { useWorkouts } from '../hooks/useWorkouts'
 import { format } from 'date-fns'
 import { fr } from 'date-fns/locale'
 import { getRpeClass, getWorkoutCategories, StarRating } from '../utils/workoutHelpers'
+import { formatWorkoutDate, parseWorkoutDate } from '../utils/dateHelpers'
 
 export default function WorkoutsList({ onNavigate }) {
   const { workouts, loading, deleteWorkout } = useWorkouts()
@@ -24,7 +25,7 @@ export default function WorkoutsList({ onNavigate }) {
   const groupByMonth = (list) => {
     const groups = {}
     list.forEach(w => {
-      const key = format(new Date(w.date), 'MMMM yyyy', { locale: fr })
+      const key = formatWorkoutDate(w.date, 'MMMM yyyy')
       if (!groups[key]) groups[key] = []
       groups[key].push(w)
     })
@@ -80,7 +81,7 @@ export default function WorkoutsList({ onNavigate }) {
             </div>
             <div className="workout-list">
               {ws.map(w => {
-                const d = new Date(w.date)
+                const d = parseWorkoutDate(w.date)
                 const cats = getWorkoutCategories(w.workout_sets)
                 const totalSets = (w.workout_sets || []).length
                 const rpe = w.perceived_effort

@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { getAuthErrorMessage } from '../utils/authErrors'
 
 const AuthContext = createContext({})
 
@@ -24,27 +25,32 @@ export function AuthProvider({ children }) {
 
   const signUp = async (email, password, fullname) => {
     try {
-      const { user, error } = await supabase.auth.signUp({
+      const { data, error } = await supabase.auth.signUp({
         email,
         password,
         options: { data: { full_name: fullname } },
       })
       if (error) throw error
-      return { user, error: null }
+      return {
+        user: data.user,
+        session: data.session,
+        needsConfirmation: !data.session,
+        error: null,
+      }
     } catch (error) {
       console.error("Erreur lors de l'inscription:", error.message)
-      return { user: null, error: error.message }
+      return { user: null, session: null, needsConfirmation: false, error: getAuthErrorMessage(error.message) }
     }
   }
 
   const signIn = async (email, password) => {
     try {
-      const { user, error } = await supabase.auth.signInWithPassword({ email, password })
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password })
       if (error) throw error
-      return { user, error: null }
+      return { user: data.user, session: data.session, needsConfirmation: false, error: null }
     } catch (error) {
       console.error('Erreur lors de la connexion:', error.message)
-      return { user: null, error: error.message }
+      return { user: null, session: null, needsConfirmation: false, error: getAuthErrorMessage(error.message) }
     }
   }
 
@@ -55,7 +61,7 @@ export function AuthProvider({ children }) {
       return { error: null }
     } catch (error) {
       console.error('Erreur lors de la déconnexion:', error.message)
-      return { error: error.message }
+      return { error: getAuthErrorMessage(error.message) }
     }
   }
 

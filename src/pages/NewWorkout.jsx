@@ -185,7 +185,7 @@ function ExerciseBlock({ block, onChange, onRemove }) {
 }
 
 export default function NewWorkout({ onNavigate, onSaved }) {
-  const { createWorkout, addSet } = useWorkouts()
+  const { createWorkout, addSet, deleteWorkout } = useWorkouts()
   const { exercises } = useExercises()
   const [title, setTitle] = useState('')
   const [date, setDate] = useState(format(new Date(), 'yyyy-MM-dd'))
@@ -195,9 +195,11 @@ export default function NewWorkout({ onNavigate, onSaved }) {
   const [notes, setNotes] = useState('')
   const [blocks, setBlocks] = useState([])
   const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState('')
 
   const addExercise = (ex) => {
     setBlocks(prev => [...prev, {
+      uid: crypto.randomUUID(),
       exercise: ex,
       sets: [{ reps: '', weight_kg: '', height_cm: '', rest_seconds: '' }],
     }])
@@ -208,9 +210,10 @@ export default function NewWorkout({ onNavigate, onSaved }) {
 
   const save = async () => {
     if (!title) {
-      alert('Donnez un titre à la séance')
+      setSaveError('Donnez un titre à la séance.')
       return
     }
+    setSaveError('')
     setSaving(true)
 
     const { data: workout, error } = await createWorkout({
@@ -224,7 +227,7 @@ export default function NewWorkout({ onNavigate, onSaved }) {
     })
 
     if (error) {
-      alert(error.message)
+      setSaveError(error.message)
       setSaving(false)
       return
     }
@@ -233,7 +236,7 @@ export default function NewWorkout({ onNavigate, onSaved }) {
       for (let i = 0; i < block.sets.length; i++) {
         const s = block.sets[i]
         if (!s.reps && !s.weight_kg && !s.height_cm) continue
-        await addSet(workout.id, {
+        const { error: setError } = await addSet(workout.id, {
           exercise_id: block.exercise.id,
           set_number: i + 1,
           reps: s.reps ? parseInt(s.reps, 10) : null,
@@ -241,6 +244,12 @@ export default function NewWorkout({ onNavigate, onSaved }) {
           height_cm: s.height_cm ? parseFloat(s.height_cm) : null,
           rest_seconds: s.rest_seconds ? parseInt(s.rest_seconds, 10) : null,
         })
+        if (setError) {
+          await deleteWorkout(workout.id)
+          setSaveError("La séance n'a pas pu être enregistrée entièrement. Réessayez.")
+          setSaving(false)
+          return
+        }
       }
     }
 
@@ -265,6 +274,8 @@ export default function NewWorkout({ onNavigate, onSaved }) {
           </button>
         </div>
       </div>
+
+      {saveError && <div className="error-msg" role="alert">{saveError}</div>}
 
       <div className="card card--spaced-lg">
         <div className="grid-2">
@@ -320,7 +331,7 @@ export default function NewWorkout({ onNavigate, onSaved }) {
 
       {blocks.map((block, i) => (
         <ExerciseBlock
-          key={block.exercise.id}
+          key={block.uid}
           block={block}
           onChange={b => updateBlock(i, b)}
           onRemove={() => removeBlock(i)}

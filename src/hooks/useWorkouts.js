@@ -1,6 +1,18 @@
 import { useState, useEffect, useCallback } from 'react'
+import { addDays, format, parseISO, startOfWeek, subDays, subWeeks } from 'date-fns'
 import { supabase } from '../lib/supabase'
 import { useAuth } from './useAuth'
+
+const WORKOUT_SELECT = `
+  *,
+  workout_sets (
+    *,
+    exercises (
+      id, name, category_id,
+      exercise_categories ( name, icon, color )
+    )
+  )
+`
 
 export function useWorkouts() {
   const { user } = useAuth()
@@ -12,16 +24,7 @@ export function useWorkouts() {
     setLoading(true)
     const { data, error } = await supabase
       .from('workouts')
-      .select(`
-        *,
-        workout_sets (
-          *,
-          exercises (
-            name, category_id,
-            exercise_categories ( name, icon, color )
-          )
-        )
-      `)
+      .select(WORKOUT_SELECT)
       .eq('user_id', user.id)
       .order('date', { ascending: false })
       .limit(50)
@@ -46,6 +49,7 @@ export function useWorkouts() {
       .from('workouts')
       .delete()
       .eq('id', id)
+      .eq('user_id', user.id)
     if (!error) setWorkouts(prev => prev.filter(w => w.id !== id))
     return { error }
   }
@@ -56,7 +60,7 @@ export function useWorkouts() {
       .insert({ ...setData, workout_id: workoutId })
       .select(`
         *,
-        exercises ( name, category_id,
+        exercises ( id, name, category_id,
           exercise_categories ( name, icon, color )
         )
       `)
@@ -72,6 +76,40 @@ export function useWorkouts() {
   }
 
   return { workouts, loading, fetchWorkouts, createWorkout, deleteWorkout, addSet }
+}
+
+export function useWorkout(id) {
+  const [workout, setWorkout] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
+
+  useEffect(() => {
+    if (!id) {
+      setWorkout(null)
+      setLoading(false)
+      return
+    }
+
+    let active = true
+    setLoading(true)
+    setError(null)
+
+    supabase
+      .from('workouts')
+      .select(WORKOUT_SELECT)
+      .eq('id', id)
+      .single()
+      .then(({ data, error: fetchError }) => {
+        if (!active) return
+        setWorkout(data || null)
+        setError(fetchError || null)
+        setLoading(false)
+      })
+
+    return () => { active = false }
+  }, [id])
+
+  return { workout, loading, error }
 }
 
 export function useExercises() {
@@ -97,8 +135,8 @@ export function useStats() {
   useEffect(() => {
     if (!user) return
     const fetchStats = async () => {
-      const thirtyDaysAgo = new Date()
-      thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30)
+      const now = new Date()
+      const thirtyDaysAgo = format(subDays(now, 29), 'yyyy-MM-dd')
 
       const { data: workouts } = await supabase
         .from('workouts')
@@ -106,11 +144,11 @@ export function useStats() {
           id, date, duration_minutes, rating, perceived_effort,
           workout_sets (
             exercise_id,
-            exercises ( exercise_categories ( name ) )
+            exercises ( id, exercise_categories ( name ) )
           )
         `)
         .eq('user_id', user.id)
-        .gte('date', thirtyDaysAgo.toISOString().split('T')[0])
+        .gte('date', thirtyDaysAgo)
 
       if (!workouts) return
 
@@ -130,15 +168,13 @@ export function useStats() {
       })
 
       const weeklyVolume = Array.from({ length: 4 }, (_, i) => {
-        const weekStart = new Date()
-        weekStart.setDate(weekStart.getDate() - (3 - i) * 7)
-        const weekEnd = new Date(weekStart)
-        weekEnd.setDate(weekEnd.getDate() + 7)
-        const count = workouts.filter(w => {
-          const d = new Date(w.date)
+        const weekStart = startOfWeek(subWeeks(now, 3 - i), { weekStartsOn: 1 })
+        const weekEnd = addDays(weekStart, 7)
+        const sessions = workouts.filter(w => {
+          const d = parseISO(w.date)
           return d >= weekStart && d < weekEnd
         }).length
-        return { week: `S${i + 1}`, sessions: count }
+        return { week: format(weekStart, 'dd/MM'), sessions }
       })
 
       setStats({ totalWorkouts, totalDuration, avgRating, byCategory, weeklyVolume })

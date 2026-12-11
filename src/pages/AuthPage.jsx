@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useAuth } from '../hooks/useAuth'
+import { getAuthErrorMessage } from '../utils/authErrors'
 
 export default function AuthPage() {
   const { signIn, signUp } = useAuth()
@@ -8,23 +9,40 @@ export default function AuthPage() {
   const [password, setPassword] = useState('')
   const [name, setName] = useState('')
   const [error, setError] = useState('')
+  const [info, setInfo] = useState('')
   const [loading, setLoading] = useState(false)
+
+  useEffect(() => {
+    const hashParams = new URLSearchParams(window.location.hash.substring(1))
+    const queryParams = new URLSearchParams(window.location.search)
+    const description = queryParams.get('auth_error') || hashParams.get('error_description')
+    if (description) {
+      setError(getAuthErrorMessage(description))
+      window.history.replaceState({}, '', window.location.pathname)
+    }
+  }, [])
 
   const switchTab = (newTab) => {
     setTab(newTab)
     setError('')
+    setInfo('')
   }
 
   const handleSubmit = async (e) => {
     e.preventDefault()
     setError('')
+    setInfo('')
     setLoading(true)
 
-    const { error: authError } = tab === 'login'
+    const result = tab === 'login'
       ? await signIn(email, password)
       : await signUp(email, password, name)
 
-    if (authError) setError(authError)
+    if (result.error) {
+      setError(result.error)
+    } else if (result.needsConfirmation) {
+      setInfo(`Un e-mail de confirmation a été envoyé à ${email}. Vérifiez votre boîte de réception.`)
+    }
     setLoading(false)
   }
 
@@ -52,6 +70,7 @@ export default function AuthPage() {
         </div>
 
         {error && <div className="error-msg" role="alert">{error}</div>}
+        {info && <div className="info-msg" role="status">{info}</div>}
 
         <form onSubmit={handleSubmit}>
           {tab === 'register' && (

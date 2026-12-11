@@ -3,6 +3,7 @@ import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recha
 import { format } from 'date-fns'
 import { fr } from 'date-fns/locale'
 import { getRpeClass, getWorkoutCategories, StarRating } from '../utils/workoutHelpers'
+import { parseWorkoutDate } from '../utils/dateHelpers'
 
 const CATEGORY_COLORS = {
   'Pliométrie': '#3b82f6',
@@ -134,7 +135,7 @@ export default function Dashboard({ onNavigate }) {
         ) : (
           <div className="workout-list">
             {recent.map(w => {
-              const d = new Date(w.date)
+              const d = parseWorkoutDate(w.date)
               const cats = getWorkoutCategories(w.workout_sets)
               const rpe = w.perceived_effort
 

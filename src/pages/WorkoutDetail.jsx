@@ -1,13 +1,20 @@
-import { useWorkouts } from '../hooks/useWorkouts'
-import { format } from 'date-fns'
-import { fr } from 'date-fns/locale'
+import { useWorkout } from '../hooks/useWorkouts'
 import { getRpeClass } from '../utils/workoutHelpers'
+import { formatWorkoutDate } from '../utils/dateHelpers'
 
 export default function WorkoutDetail({ workoutId, onNavigate }) {
-  const { workouts } = useWorkouts()
-  const workout = workouts.find(w => w.id === workoutId)
+  const { workout, loading, error } = useWorkout(workoutId)
 
-  if (!workout) {
+  if (loading) {
+    return (
+      <div className="empty-state">
+        <div className="loading-spinner" />
+        <p style={{ marginTop: 16 }}>Chargement...</p>
+      </div>
+    )
+  }
+
+  if (error || !workout) {
     return (
       <div className="empty-state">
         <h3>Séance introuvable</h3>
@@ -40,7 +47,7 @@ export default function WorkoutDetail({ workoutId, onNavigate }) {
           </button>
           <h1 className="page-title">{workout.title}</h1>
           <p className="page-subtitle">
-            {format(new Date(workout.date), 'EEEE d MMMM yyyy', { locale: fr })}
+            {formatWorkoutDate(workout.date)}
           </p>
         </div>
       </div>
